@@ -28,15 +28,15 @@ from zoneinfo import ZoneInfo
 
 import requests
 
-# Zet "actief" op True voor de zenders die je wilt volgen.
+# Zet "actief" op False voor zenders die je niet wilt volgen.
 ZENDERS = {
     "radio1":                {"naam": "Radio 1",        "actief": True},
-    "studio-brussel":        {"naam": "Studio Brussel", "actief": False},
-    "mnm":                   {"naam": "MNM",            "actief": False},
-    "radio2-vlaams-brabant": {"naam": "Radio 2",        "actief": False},
-    "klara":                 {"naam": "Klara",          "actief": False},
-    "tijdloze":              {"naam": "De Tijdloze",    "actief": False},
-    "radio-bene":            {"naam": "Radio Bene",     "actief": False},
+    "studio-brussel":        {"naam": "Studio Brussel", "actief": True},
+    "mnm":                   {"naam": "MNM",            "actief": True},
+    "radio2-vlaams-brabant": {"naam": "Radio 2",        "actief": True},
+    "klara":                 {"naam": "Klara",          "actief": True},
+    "tijdloze":              {"naam": "De Tijdloze",    "actief": True},
+    "radio-bene":            {"naam": "Radio Bene",     "actief": True},
 }
 
 API = "https://www.vrt.be/vrtnu-api/graphql/public/v1"
@@ -74,7 +74,7 @@ SONGS = DATA / "songs.csv"
 SITE = DATA / "site.json"
 VELDEN = ["zender", "datum", "programma", "tijd", "start", "eind", "artiest", "titel", "aflevering"]
 PAUZE = 0.5   # seconden tussen verzoeken
-DAGEN_TERUG = 8
+DAGEN_TERUG = 7   # de VRT toont vandaag + de 7 dagen ervoor
 
 
 _sessie = requests.Session()
@@ -259,6 +259,7 @@ def main() -> int:
     bekend = {(p["zender"], p["start"]) for p in plays}
     nieuw_totaal = 0
     fouten = 0
+    gelukt = 0
 
     for zender, z in ZENDERS.items():
         if not z["actief"]:
@@ -294,6 +295,7 @@ def main() -> int:
                     })
                     nieuw += 1
             print(f"  {datum}: {len(afl)} programma's, {nieuw} nieuwe nummers")
+            gelukt += 1
             nieuw_totaal += nieuw
             # Dagen van eergisteren en vroeger zijn volledig: niet opnieuw ophalen
             if datum <= (vandaag - datetime.timedelta(days=2)).isoformat():
@@ -308,7 +310,7 @@ def main() -> int:
     DONE.write_text(json.dumps(done, indent=1), encoding="utf-8")
     verwerk(plays)
     print(f"\nKlaar: {nieuw_totaal} nieuwe nummers, {len(plays)} in totaal.")
-    if nieuw_totaal == 0 and fouten:
+    if fouten and not gelukt:
         print("Geen enkele dag kon opgehaald worden.")
         return 1
     return 0

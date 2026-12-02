@@ -17,8 +17,13 @@ door dagelijks op te halen groeit hier een volledig archief.
 
 ## Zenders
 
-Bovenaan `vrt_playlists.py` staat per zender `"actief": True` of `False`:
-Radio 1, Studio Brussel, MNM, Radio 2, Klara, De Tijdloze, Radio Bene.
+Standaard worden alle VRT-zenders opgehaald: Radio 1, Studio Brussel, MNM, Radio 2, Klara,
+De Tijdloze en Radio Bene. Een zender uitzetten: zet bovenaan `vrt_playlists.py` `"actief": False`.
+
+## Website
+
+Per nummer en per zender kun je aanvinken dat het al in je eigen playlist van die zender staat.
+Die vinkjes worden in je browser bewaard; met "Back-up downloaden" zet je ze over naar een ander toestel.
 
 ## Workflow (tab Actions)
 

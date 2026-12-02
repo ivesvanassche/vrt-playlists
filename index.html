@@ -18,6 +18,8 @@
   --onair: #d7263d;
   --onair-soft: #f6d8dc;
   --meter: #2f3a66;
+  --ok: #23815a;
+  --ok-soft: #d5eee2;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -30,6 +32,8 @@
     --onair: #ff5a6e;
     --onair-soft: #3b1d25;
     --meter: #8f9ee0;
+    --ok: #5cc99a;
+    --ok-soft: #1a3a2d;
     color-scheme: dark;
   }
 }
@@ -87,6 +91,13 @@ ol.list { list-style: none; margin: 0; padding: 0; }
 .row:nth-child(-n+3) .meter i { background: var(--onair); }
 .name { font-weight: 700; font-size: 1.05rem; }
 .by { color: var(--muted); }
+.pl { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .35rem; }
+.pl button {
+  font: 600 .78rem/1 "Instrument Sans", sans-serif; color: var(--muted); cursor: pointer;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: .35rem .6rem;
+}
+.pl button:hover { border-color: var(--muted); color: var(--ink); }
+.pl button[aria-pressed="true"] { color: var(--ok); border-color: var(--ok); background: var(--ok-soft); }
 .when { color: var(--muted); font-size: .85rem; text-align: right; white-space: nowrap; }
 .log { grid-template-columns: 6.8rem 1fr auto; cursor: default; }
 .log .time { font-weight: 700; font-size: 1.35rem; line-height: 1; }
@@ -121,7 +132,10 @@ td { padding: .35rem .5rem .35rem 0; border-bottom: 1px solid var(--line); verti
 td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
 td.muted { color: var(--muted); }
 
-footer { margin-top: 3rem; color: var(--muted); font-size: .85rem; }
+footer { margin-top: 3rem; color: var(--muted); font-size: .85rem; display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+footer button, footer label.btn { font: 600 .85rem/1 "Instrument Sans", sans-serif; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: .55rem .9rem; cursor: pointer; }
+footer #foot { flex-basis: 100%; }
+.split .pl { margin: 0; justify-content: flex-end; }
 
 @media (max-width: 40rem) {
   .row { grid-template-columns: 2rem 4.6rem 1fr; }
@@ -151,6 +165,13 @@ footer { margin-top: 3rem; color: var(--muted); font-size: .85rem; }
     <div class="filters">
       <label>Zender <select id="fZender"><option value="">Alle zenders</option></select></label>
       <label>Programma <select id="fProg"><option value="">Alle programma's</option></select></label>
+      <label>Mijn playlist
+        <select id="fPl">
+          <option value="">Alles</option>
+          <option value="todo">Nog niet in mijn playlist</option>
+          <option value="done">Al in mijn playlist</option>
+        </select>
+      </label>
       <label>Periode
         <select id="fPeriode"></select>
       </label>
@@ -167,7 +188,12 @@ footer { margin-top: 3rem; color: var(--muted); font-size: .85rem; }
     <button class="more" id="more" hidden></button>
   </main>
 
-  <footer id="foot"></footer>
+  <footer>
+    <span>Je vinkjes worden in deze browser bewaard.</span>
+    <button id="exportBtn">Back-up downloaden</button>
+    <label class="btn">Back-up terugzetten<input type="file" id="importFile" accept="application/json" hidden></label>
+    <span id="foot"></span>
+  </footer>
 </div>
 
 <dialog id="dlg" aria-labelledby="dlgTitle">
@@ -181,7 +207,18 @@ footer { margin-top: 3rem; color: var(--muted); font-size: .85rem; }
 <script>
 const PAGE = 100;
 const TZ = "Europe/Brussels";
-const state = { view: "songs", q: "", zender: "", prog: "", periode: "30", van: "", tot: "" };
+const state = { view: "songs", q: "", zender: "", prog: "", periode: "30", van: "", tot: "", pl: "" };
+const KEY = "gedraaid-v1";
+let store = laadStore();
+function laadStore() {
+  let s; try { s = JSON.parse(localStorage.getItem(KEY)); } catch {}
+  return { pl: (s && s.pl) || {} };
+}
+function bewaarStore() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} }
+// Vinkje per nummer en per zender. Sleutel op artiest + titel, zodat het blijft kloppen als de data groeit.
+const plKey = (s, z) => fold(D.songs[s][0]).trim() + "\t" + fold(D.songs[s][1]).trim() + "\t" + D.zenders[z][0];
+const inPl = (s, z) => !!store.pl[plKey(s, z)];
+function zetPl(s, z, aan) { const k = plKey(s, z); if (aan) store.pl[k] = 1; else delete store.pl[k]; bewaarStore(); }
 let D = null;              // site.json
 let view = { rows: [], shown: 0 };
 let norm = [];             // genormaliseerde zoektekst per nummer
@@ -250,21 +287,33 @@ function gefilterd() {
   return idx;
 }
 
+/* Een nummer is "klaar" als het aangevinkt is voor elke zender waarop het (binnen je filters) gedraaid werd */
+const plKlaar = r => [...r.z].every(z => inPl(r.s, z));
+function plKnoppen(s, zenders) {
+  return `<span class="pl">${[...zenders].sort((a, b) => a - b).map(z => {
+    const aan = inPl(s, z), naam = D.zenders[z][1];
+    return `<button data-pl="${s}|${z}" aria-pressed="${aan}" title="${aan ? `Staat in je ${esc(naam)}-playlist` : `Aanvinken: staat in je ${esc(naam)}-playlist`}">${aan ? "✓ " : "+ "}${esc(naam)}</button>`;
+  }).join("")}</span>`;
+}
+
 /* ---------- Weergeven ---------- */
 function render() {
   const P = D.plays, idx = gefilterd();
   $("#vanWrap").hidden = $("#totWrap").hidden = state.periode !== "custom";
-  $("#fReset").hidden = !(state.q || state.zender || state.prog || state.periode !== "30");
+  $("#fReset").hidden = !(state.q || state.zender || state.prog || state.pl || state.periode !== "30");
+  $("#fPl").parentElement.hidden = state.view !== "songs";
 
   let rows;
   if (state.view === "songs") {
     const m = new Map();
     for (const i of idx) {
       const s = P.s[i]; let a = m.get(s);
-      if (!a) m.set(s, a = { s, n: 0, last: 0 });
-      a.n++; if (P.t[i] > a.last) a.last = P.t[i];
+      if (!a) m.set(s, a = { s, n: 0, last: 0, z: new Set() });
+      a.n++; a.z.add(P.z[i]); if (P.t[i] > a.last) a.last = P.t[i];
     }
-    rows = [...m.values()].sort((a, b) => b.n - a.n || b.last - a.last);
+    rows = [...m.values()];
+    if (state.pl) rows = rows.filter(r => (state.pl === "done") === plKlaar(r));
+    rows.sort((a, b) => b.n - a.n || b.last - a.last);
   } else if (state.view === "artists") {
     const m = new Map();
     for (const i of idx) {
@@ -280,8 +329,10 @@ function render() {
   view = { rows, shown: 0, max };
 
   const wat = state.view === "songs" ? "nummers" : state.view === "artists" ? "artiesten" : "keer gedraaid";
-  $("#fCount").textContent = state.view === "log" ? `${nf.format(rows.length)} keer gedraaid`
-    : `${nf.format(rows.length)} ${wat}, ${nf.format(idx.length)} keer gedraaid`;
+  const nKeer = state.view === "log" ? rows.length : rows.reduce((t, r) => t + r.n, 0);
+  const ev = { nummers: "nummer", artiesten: "artiest" };
+  $("#fCount").textContent = state.view === "log" ? `${nf.format(nKeer)} keer gedraaid`
+    : `${nf.format(rows.length)} ${rows.length === 1 ? ev[wat] : wat}, ${nf.format(nKeer)} keer gedraaid`;
   $("#status").hidden = rows.length > 0;
   $("#status").textContent = "Niets gedraaid dat aan deze filters voldoet.";
   $("#list").innerHTML = "";
@@ -303,10 +354,10 @@ function rowHtml(r, i) {
   const P = D.plays;
   if (state.view === "songs") {
     const [art, tit] = D.songs[r.s];
-    return `<li class="row" data-song="${r.s}">
+    return `<li class="row" data-song="${r.s}" data-row="${r.s}">
       <span class="rank big">${i + 1}</span>
       <span class="plays big"><b>${nf.format(r.n)}<small>keer</small></b>${meter(r.n)}</span>
-      <span><span class="name">${esc(tit)}</span><br><span class="by">${esc(art)}</span></span>
+      <span><span class="name">${esc(tit)}</span><br><span class="by">${esc(art)}</span>${plKnoppen(r.s, r.z)}</span>
       <span class="when">laatst ${esc(dag(r.last))}</span>
     </li>`;
   }
@@ -363,7 +414,8 @@ function openSong(s) {
     ${maanden.length > 1 ? `<div><h3>Per maand</h3>
       <div class="months">${maanden.map(k => `<div style="height:${(perM[k] || 0) / maxM * 100}%" title="${esc(maandLabel(k))}: ${keer(perM[k] || 0)}"></div>`).join("")}</div>
       <div class="months-axis"><span>${esc(maandLabel(maanden[0]))}</span><span>${esc(maandLabel(maanden[maanden.length - 1]))}</span></div></div>` : ""}
-    <div><h3>Per zender</h3><div class="split">${split(perZ, k => D.zenders[k][1])}</div></div>
+    <div><h3>Per zender</h3><div class="split">${Object.entries(perZ).sort((a, b) => b[1] - a[1]).map(([z, n]) =>
+      `<span>${esc(D.zenders[z][1])}, ${keer(n)}</span>${plKnoppen(s, [+z])}`).join("")}</div></div>
     <div><h3>Per programma</h3><div class="split">${split(perP, k => D.programmas[k])}</div></div>
     <div><h3>Alle keren gedraaid</h3>
       <table>${alle.slice(-300).reverse().map(i => `<tr><td>${esc(dag(P.t[i]))} ${uur(P.t[i])}</td><td>${esc(D.programmas[P.p[i]])}</td><td class="muted">${esc(D.zenders[P.z[i]][1])}</td></tr>`).join("")}</table>
@@ -384,15 +436,36 @@ $(".search").oninput = e => { state.q = e.target.value; clearTimeout(zoekTimer);
 $("#fZender").onchange = e => { state.zender = e.target.value; render(); };
 $("#fProg").onchange = e => { state.prog = e.target.value; render(); };
 $("#fPeriode").onchange = e => { state.periode = e.target.value; render(); };
+$("#fPl").onchange = e => { state.pl = e.target.value; render(); };
 $("#fVan").onchange = e => { state.van = e.target.value; render(); };
 $("#fTot").onchange = e => { state.tot = e.target.value; render(); };
 $("#fReset").onclick = () => {
-  Object.assign(state, { q: "", zender: "", prog: "", periode: "30", van: "", tot: "" });
-  $(".search").value = ""; $("#fZender").value = ""; $("#fProg").value = ""; $("#fPeriode").value = "30";
+  Object.assign(state, { q: "", zender: "", prog: "", periode: "30", van: "", tot: "", pl: "" });
+  $(".search").value = ""; $("#fZender").value = ""; $("#fProg").value = ""; $("#fPeriode").value = "30"; $("#fPl").value = "";
   $("#fVan").value = ""; $("#fTot").value = "";
   render();
 };
+function toggelPl(btn) {
+  const [s, z] = btn.dataset.pl.split("|").map(Number);
+  zetPl(s, z, !inPl(s, z));
+  // alle knoppen voor dit nummer en deze zender bijwerken (lijst en detailvenster)
+  document.querySelectorAll(`[data-pl="${s}|${z}"]`).forEach(b => {
+    const aan = inPl(s, z), naam = D.zenders[z][1];
+    b.setAttribute("aria-pressed", aan);
+    b.textContent = (aan ? "✓ " : "+ ") + naam;
+  });
+  // valt het nummer nu buiten de playlistfilter, haal de rij weg
+  const r = view.rows.find(x => x.s === s);
+  if (state.view === "songs" && state.pl && r && (state.pl === "done") !== plKlaar(r)) {
+    document.querySelector(`#list [data-row="${s}"]`)?.remove();
+    view.rows = view.rows.filter(x => x !== r); view.shown--;
+    $("#fCount").textContent = `${nf.format(view.rows.length)} nummers na filter`;
+  }
+}
+$("#dlgBody").addEventListener("click", e => { const b = e.target.closest("[data-pl]"); if (b) toggelPl(b); });
 $("#list").onclick = e => {
+  const b = e.target.closest("[data-pl]");
+  if (b) { toggelPl(b); return; }
   const s = e.target.closest("[data-song]");
   if (s) { openSong(+s.dataset.song); return; }
   const a = e.target.closest("[data-artist]");
@@ -408,6 +481,19 @@ if ("IntersectionObserver" in window) {
   new IntersectionObserver(es => { if (es[0].isIntersecting && !$("#more").hidden) showMore(); }, { rootMargin: "600px" }).observe($("#more"));
 }
 $("#dlgClose").onclick = () => $("#dlg").close();
+$("#dlg").addEventListener("close", () => { if (state.pl) render(); });
+$("#exportBtn").onclick = () => {
+  const blob = new Blob([JSON.stringify(store, null, 1)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = `gedraaid-backup-${fmtISO.format(new Date())}.json`; a.click();
+  URL.revokeObjectURL(a.href);
+};
+$("#importFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const s = JSON.parse(await f.text()); store = { pl: s.pl || {} }; bewaarStore(); render(); alert("Back-up teruggezet."); }
+  catch { alert("Dit bestand is geen geldige back-up."); }
+  e.target.value = "";
+};
 $("#dlg").addEventListener("click", e => { if (e.target === $("#dlg")) $("#dlg").close(); });
 
 /* ---------- Start ---------- */
