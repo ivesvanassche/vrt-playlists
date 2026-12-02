@@ -1,0 +1,32 @@
+name: VRT radio playlists
+
+on:
+  schedule:
+    - cron: "17 4 * * *"   # elke dag rond 05:17 Belgische tijd (winter)
+  workflow_dispatch:        # handmatig starten via de Actions-tab
+
+permissions:
+  contents: write
+
+concurrency: vrt-playlists
+
+jobs:
+  playlists:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - run: python -u vrt_playlists.py
+      - name: Commit resultaten
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet && exit 0
+          git commit -m "VRT playlists $(date +%F)"
+          git pull --rebase
+          git push
