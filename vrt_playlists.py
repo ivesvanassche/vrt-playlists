@@ -165,11 +165,22 @@ def nummers(link: str) -> list[dict]:
 
 # ---------- Opslaan ----------
 
+VOXTIP = re.compile(r"\s*[(\[]\s*voxtip\s*[)\]]\s*", re.I)
+
+
+def schone_titel(titel: str) -> str:
+    """Haalt "(voxtip)" uit de titel: dat is een aanrader-label, geen deel van de titel."""
+    return re.sub(r"\s+", " ", VOXTIP.sub(" ", titel or "")).strip()
+
+
 def laad_plays() -> list[dict]:
     if not PLAYS.exists():
         return []
     with PLAYS.open(newline="", encoding="utf-8") as f:
-        return list(csv.DictReader(f))
+        rows = list(csv.DictReader(f))
+    for r in rows:   # ook oudere rijen opschonen
+        r["titel"] = schone_titel(r["titel"])
+    return rows
 
 
 def bewaar_plays(rows: list[dict]) -> None:
@@ -213,7 +224,8 @@ def verwerk(plays: list[dict]) -> None:
     with SONGS.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["keer", "artiest", "titel", "eerste", "laatste", "zenders"])
-        for s in sorted(songs.values(), key=lambda s: (-s["keer"], s["artiest"].casefold())):
+        # meest gedraaid eerst; bij gelijke telling wint het laatst gedraaide nummer
+        for s in sorted(songs.values(), key=lambda s: (s["keer"], s["laatste"]), reverse=True):
             w.writerow([s["keer"], s["artiest"], s["titel"], lokaal(s["eerste"], "%Y-%m-%d %H:%M"),
                         lokaal(s["laatste"], "%Y-%m-%d %H:%M"), ",".join(sorted(s["zenders"]))])
 
@@ -281,7 +293,7 @@ def main() -> int:
                 time.sleep(PAUZE)
                 for t in nummers(a["link"]):
                     artiest = (t.get("description") or "").strip()
-                    titel = (t.get("title") or "").strip()
+                    titel = schone_titel(t.get("title") or "")
                     start = t.get("startDate") or ""
                     if not artiest or not titel or not start:
                         continue  # nieuws, jingles, ...
