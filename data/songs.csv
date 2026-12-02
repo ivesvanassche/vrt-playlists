@@ -121,6 +121,7 @@ keer,artiest,titel,eerste,laatste,zenders
 5,Alex Warren,Carry You Home,2026-11-27 08:04,2026-12-01 20:53,"mnm,radio2-vlaams-brabant"
 5,Antonio Vivaldi | Uitvoerder: Janine Jansen (viool) Ensemble,De Vier Seizoenen: Concerto In F Rv297 De Winter,2026-11-28 10:35,2026-11-28 11:23,klara
 5,Barbara Dex,Back To You,2026-11-25 18:29,2026-12-02 09:18,"radio-bene,radio2-vlaams-brabant"
+5,Barry White,"You're The First, The Last, My Everything",2026-11-28 10:20,2026-12-02 12:55,"radio-bene,radio2-vlaams-brabant"
 5,Bart Kaell,Buiten Adem,2026-11-26 09:48,2026-11-30 08:14,radio2-vlaams-brabant
 5,Bastille,Pompeii,2026-11-26 13:48,2026-12-01 15:41,"mnm,radio2-vlaams-brabant,studio-brussel"
 5,Berre,Thrill Of It All,2026-11-26 14:08,2026-12-02 02:03,mnm
@@ -190,7 +191,6 @@ keer,artiest,titel,eerste,laatste,zenders
 4,Aitch,Rmb (ring My Bell),2026-11-28 13:44,2026-12-01 17:51,studio-brussel
 4,Anyma & Ellie Goulding,Hypnotized,2026-11-29 02:37,2026-12-02 02:40,"mnm,studio-brussel"
 4,Avicii,Wake Me Up,2026-11-27 06:15,2026-11-30 18:49,"mnm,radio2-vlaams-brabant"
-4,Barry White,"You're The First, The Last, My Everything",2026-11-28 10:20,2026-11-29 18:49,"radio-bene,radio2-vlaams-brabant"
 4,Bart Peeters,Brood Voor Morgenvroeg,2026-11-29 14:06,2026-12-02 12:13,"mnm,radio-bene,radio1"
 4,Blondie,Heart Of Glass,2026-11-27 07:18,2026-12-01 08:54,"radio-bene,radio2-vlaams-brabant,tijdloze"
 4,Bon Jovi,Livin' On A Prayer,2026-11-25 20:27,2026-12-02 09:09,"mnm,radio2-vlaams-brabant"
@@ -448,6 +448,7 @@ keer,artiest,titel,eerste,laatste,zenders
 3,Maksim & Emma Heesters,Dat Hadden Wij Moeten Zijn,2026-11-27 07:47,2026-12-02 09:26,mnm
 3,Mama's Jasje,Als De Dag Van Toen,2026-11-25 15:11,2026-11-28 09:11,"radio-bene,radio2-vlaams-brabant"
 3,Marco Borsato,Je Hoeft Niet Naar Huis Vannacht,2026-11-26 13:54,2026-12-01 12:28,"radio-bene,radio2-vlaams-brabant"
+3,Marco Schuitmaker,Engelbewaarder,2026-11-26 13:35,2026-12-02 12:43,"radio-bene,radio2-vlaams-brabant"
 3,Margriet Hermans,Een Vriend,2026-11-28 13:44,2026-12-01 20:45,"radio-bene,radio2-vlaams-brabant"
 3,Mark Ambor,Belong Together,2026-11-30 02:50,2026-12-02 05:37,mnm
 3,Mark Morrison,Return Of The Mack,2026-11-29 16:23,2026-12-02 06:23,"radio2-vlaams-brabant,studio-brussel"
@@ -603,6 +604,7 @@ keer,artiest,titel,eerste,laatste,zenders
 2,Alanis Morissette,You Oughta Know,2026-11-26 21:17,2026-12-01 20:45,"studio-brussel,tijdloze"
 2,Alesso Feat. Nate Smith,I Like It,2026-11-30 14:23,2026-12-01 04:28,mnm
 2,Alex Warren,Fever Dream,2026-11-29 16:03,2026-11-30 01:13,mnm
+2,Alexander Glazoenov | Uitvoerder: Ural Youth Symphony Orchestra O.l.v. Dmitry Filatov,Raymonda: Grand Adagio,2026-11-28 08:25,2026-12-02 13:30,klara
 2,Alexander Rybak,Fairytale,2026-11-27 06:14,2026-12-02 01:24,radio-bene
 2,Alexis Jordan,Happiness,2026-11-27 07:24,2026-11-29 07:54,"mnm,radio2-vlaams-brabant"
 2,Alice In Chains,Would?,2026-11-27 05:06,2026-11-30 23:06,tijdloze
@@ -936,6 +938,7 @@ keer,artiest,titel,eerste,laatste,zenders
 2,Jefferson Airplane,White Rabbit,2026-11-27 13:09,2026-11-27 13:09,"studio-brussel,tijdloze"
 2,Jefferson Airplane,Somebody To Love,2026-11-30 17:43,2026-12-01 11:53,"radio-bene,tijdloze"
 2,Jennifer Lopez & David Guetta,Save Me Tonight,2026-11-26 06:19,2026-11-30 01:04,mnm
+2,Jenny Scheinman | Uitvoerder: Jenny Scheinman (viool) Bill Frisell (gitaar) Carmen Staaf (piano) Tony Scherr (contrabas) Kenny Wollesen (drums),So Many Moons,2026-11-27 08:41,2026-12-02 12:18,klara
 2,Jeroen Van Der Boom,Jij Bent Zo,2026-11-26 13:21,2026-12-01 16:52,radio2-vlaams-brabant
 2,Jerry Lee Lewis,Great Balls Of Fire,2026-11-28 10:56,2026-12-01 13:06,radio-bene
 2,Jimi Hendrix,All Along The Watchtower,2026-11-27 07:35,2026-11-27 07:35,"studio-brussel,tijdloze"
@@ -1032,8 +1035,10 @@ keer,artiest,titel,eerste,laatste,zenders
 2,Lucy Pearl,Don't Mess With My Man,2026-11-29 16:03,2026-12-02 01:15,"mnm,studio-brussel"
 2,Ludwig Van Beethoven,Symfonie Nr.6 In F Op.68 Pastorale: 1.erwachen Heiterer Empfindungen Bei Der Ankunft Auf Dem Lande. Allegro Ma Non Troppo,2026-11-29 14:46,2026-11-29 15:04,klara
 2,Ludwig Van Beethoven | Uitvoerder: Berliner Philharmoniker O.l.v. Herbert Von Karajan,Symfonie Nr.6 In F Op.68 Pastorale: 1.erwachen Heiterer Empfindungen Bei Der Ankunft Auf Dem Lande. Allegro Ma Non Troppo,2026-11-29 14:33,2026-11-29 14:33,klara
+2,Ludwig Van Beethoven | Uitvoerder: David Bismuth (piano) Trio Goldberg,Pianokwartet Nr.3 In C Woo36: 1.allegro Vivace,2026-11-30 07:48,2026-12-02 12:23,klara
 2,Ludwig Van Beethoven | Uitvoerder: David Bismuth (piano) Trio Goldberg,Pianokwartet Nr.2 In D Woo36: 3.rondo. Allegro,2026-11-30 12:22,2026-11-30 12:34,klara
 2,Ludwig Van Beethoven | Uitvoerder: David Bismuth (piano) Trio Goldberg,Pianokwartet Nr.1 In Es Woo36: 3.allegretto,2026-12-01 07:46,2026-12-02 10:35,klara
+2,Ludwig Van Beethoven | Uitvoerder: David Bismuth (piano) Trio Goldberg,Pianokwartet Nr.3 In C Woo36: 2.adagio Con Espressione,2026-12-02 07:42,2026-12-02 12:29,klara
 2,Lykke Li,I Follow Rivers (the Magician Remix),2026-11-27 11:28,2026-11-30 15:46,mnm
 2,M.i.a.,Paper Planes,2026-11-30 12:31,2026-12-01 06:14,"radio1,studio-brussel"
 2,Maan & Goldband,Stiekem,2026-11-27 15:38,2026-12-02 08:54,mnm
@@ -1050,7 +1055,6 @@ keer,artiest,titel,eerste,laatste,zenders
 2,Manuel De Falla | Uitvoerder: Mahler Chamber Orchestra O.l.v. Pablo Heras-casado,El Sombrero De Tres Picos: Danza De Los Vecinos,2026-11-27 14:39,2026-11-30 19:13,klara
 2,Marble Sounds,Shoulders,2026-11-27 20:30,2026-11-28 13:11,radio1
 2,Marco Borsato,Dromen Zijn Bedrog,2026-11-25 17:42,2026-11-29 07:21,radio2-vlaams-brabant
-2,Marco Schuitmaker,Engelbewaarder,2026-11-26 13:35,2026-11-27 15:33,radio2-vlaams-brabant
 2,Mariah Carey,All I Want For Christmas Is You,2026-12-02 07:28,2026-12-02 08:07,"mnm,radio2-vlaams-brabant"
 2,Marianne Faithfull,As Tears Go By,2026-11-28 07:31,2026-12-02 05:36,"radio-bene,radio1"
 2,Marianne Rosenberg,Ich Bin Wie Du,2026-11-27 11:40,2026-11-30 06:39,radio-bene
@@ -1536,7 +1540,7 @@ keer,artiest,titel,eerste,laatste,zenders
 1,Alex Warren Feat. Jelly Roll,Bloodline,2026-11-30 11:09,2026-11-30 11:09,mnm
 1,Alexander Balanescu | Uitvoerder: Balanescu Quartet,Angels & Insects: Waltz,2026-11-29 09:47,2026-11-29 09:47,klara
 1,Alexander Borodin | Uitvoerder: Takacs Quartet,Strijkkwartet Nr.2 In D: 1.allegro Moderato,2026-12-01 18:32,2026-12-01 18:32,klara
-1,Alexander Glazoenov | Uitvoerder: Ural Youth Symphony Orchestra O.l.v. Dmitry Filatov,Raymonda: Grand Adagio,2026-11-28 08:25,2026-11-28 08:25,klara
+1,Alexander Skrjabin | Uitvoerder: Matthieu Idmtal (piano),12 Etudes Op.8: Nr.4 In B-nr.5 In E-nr.6 In A,2026-12-02 12:34,2026-12-02 12:34,klara
 1,Alexandra Stan,Mr. Saxobeat,2026-11-29 18:41,2026-11-29 18:41,radio2-vlaams-brabant
 1,Alice In Chains,No Excuses,2026-12-02 04:29,2026-12-02 04:29,tijdloze
 1,Alice Mae,Better Ways,2026-12-01 08:04,2026-12-01 08:04,studio-brussel
@@ -1851,6 +1855,7 @@ keer,artiest,titel,eerste,laatste,zenders
 1,Bill Evans/gene Lees | Uitvoerder: Noa Levy (zang) Paul Edis Trio,Waltz For Debby,2026-11-25 18:19,2026-11-25 18:19,klara
 1,Bill Haley & His Comets,See You Later Alligator,2026-11-28 07:35,2026-11-28 07:35,radio-bene
 1,Bill Laurance | Uitvoerder: Bill Laurance (piano),Sera,2026-11-25 22:36,2026-11-25 22:36,klara
+1,"Bill Laurance, Michael League | Uitvoerder: Bill Laurance (piano) Michael League (oud)",Kings & Queens,2026-12-02 13:17,2026-12-02 13:17,klara
 1,Bill Withers,Lovely Day,2026-11-30 03:03,2026-11-30 03:03,tijdloze
 1,Bill Withers,Who Is He (and What Is He To You),2026-11-30 04:54,2026-11-30 04:54,radio1
 1,Bill Withers,Lean On Me,2026-11-30 14:05,2026-11-30 14:05,tijdloze
@@ -2670,6 +2675,8 @@ keer,artiest,titel,eerste,laatste,zenders
 1,Fats Domino,Red Sails In The Sunset,2026-12-01 11:40,2026-12-01 11:40,radio-bene
 1,Fay Claassen,Sluit Me In Je Armen (uit 'beste Zangers 2026'),2026-11-29 18:14,2026-11-29 18:14,radio-bene
 1,Fazil Say | Uitvoerder: Bram Van Sambeek & Hans Eijsackers,"Suite For Alto Saxophone And Piano, Op. 55 (arr. For Bassoon And Piano By Bram Van Sambeek): Iv. ""ironic""",2026-11-27 22:48,2026-11-27 22:48,klara
+1,Fazil Say | Uitvoerder: Bram Van Sambeek (fagot) Hans Eijsackers (piano),"Suite For Alto Saxophone And Piano, Op. 55 (2014): Iii. Presto",2026-12-02 12:05,2026-12-02 12:05,klara
+1,Fazil Say | Uitvoerder: Bram Van Sambeek (fagot) Hans Eijsackers (piano),"Suite For Alto Saxophone And Piano, Op. 55 (2014): Iv. “ironic”",2026-12-02 12:08,2026-12-02 12:08,klara
 1,Feargal Sharkey,A Good Heart,2026-11-29 16:23,2026-11-29 16:23,radio2-vlaams-brabant
 1,Federico Mompou | Uitvoerder: Cristina Ortiz (piano),Scènes D'enfants,2026-11-25 16:25,2026-11-25 16:25,klara
 1,Federico Moreno Torroba | Uitvoerder: Jochen Roth (gitaar),Aires De La Mancha,2026-11-27 14:44,2026-11-27 14:44,klara
@@ -2716,6 +2723,7 @@ keer,artiest,titel,eerste,laatste,zenders
 1,Florence + The Machine,Ship To Wreck,2026-12-01 17:04,2026-12-01 17:04,studio-brussel
 1,Florence + The Machine,Queen Of Peace,2026-12-02 12:39,2026-12-02 12:39,studio-brussel
 1,Florence Price | Uitvoerder: Elena Urioste (viool) Tom Poster (piano),Elfentanz,2026-12-01 11:04,2026-12-01 11:04,klara
+1,Florian De Schepper | Uitvoerder: Bamako Express,Rosa Sohan,2026-12-02 12:11,2026-12-02 12:11,klara
 1,Florian De Schepper | Uitvoerder: Pablo Golder (accordeon) Florian De Schepper (gitaar) Loogaroo,Certuban,2026-11-27 12:52,2026-11-27 12:52,klara
 1,Florian Willeitner | Uitvoerder: Vision String Quartet,Raindance,2026-11-30 19:24,2026-11-30 19:24,klara
 1,"Floyd Huddleston, Al Rinker | Uitvoerder: Phil Harris (zang) Eva Gabor (zang) Studio-orkest",The Aristocats : Ev'rybody Wants To Be A Cat,2026-12-01 18:41,2026-12-01 18:41,klara
@@ -2912,6 +2920,7 @@ keer,artiest,titel,eerste,laatste,zenders
 1,Gilbert O'sullivan,No Matter How I Try,2026-12-01 13:15,2026-12-01 13:15,radio-bene
 1,Ginuwine,Pony,2026-12-02 10:54,2026-12-02 10:54,studio-brussel
 1,Gioacchino Rossini | Uitvoerder: Cecilia Bartoli (mezzosopraan) Koor Van Het Teatro Comunale Di Bologna; Orkest Van Het Teatro Comunale Di Bologna O.l.v. Riccardo Chailly,La Cenerentola: Non Piu Mesta,2026-11-28 08:23,2026-11-28 08:23,klara
+1,Gioacchino Rossini | Uitvoerder: Orchestre Symphonique De Montréal O.l.v. Charles Dutoit,Il Signor Bruschino: Ouverture,2026-12-02 14:00,2026-12-02 14:00,klara
 1,Gioacchino Rossini | Uitvoerder: Paolo Giacometti (piano),Péchés De Vieillesse: Quatre Hors D'oeuvres: 2.les Anchois,2026-11-29 09:23,2026-11-29 09:23,klara
 1,Giorgio Moroder,The Chase,2026-12-01 01:55,2026-12-01 01:55,tijdloze
 1,Giovanni Battista Pergolesi | Uitvoerder: Barbara Bonney (sopraan) Andreas Scholl (contratenor) Les Talens Lyriques O.l.v. Christophe Rousset,Stabat Mater: 1.stabat Mater,2026-11-29 17:52,2026-11-29 17:52,klara
@@ -3113,6 +3122,7 @@ keer,artiest,titel,eerste,laatste,zenders
 1,Ianthe Tavernier,Ik Ben Wie Ik Ben,2026-12-01 05:12,2026-12-01 05:12,radio-bene
 1,Igor Stravinsky | Uitvoerder: Royal Academy Of Music; Juilliard School Ensemble O.l.v. Barbara Hannigan,Concerto In Es Dumbarton Oaks: 1.tempo Giusto,2026-11-26 11:26,2026-11-26 11:26,klara
 1,Igor Stravinsky | Uitvoerder: Royal Academy Of Music; Juilliard School Ensemble O.l.v. Barbara Hannigan,Concerto In Es Dumbarton Oaks: 2.allegretto,2026-11-26 11:31,2026-11-26 11:31,klara
+1,Iiro Rantala | Uitvoerder: Iiro Rantala (piano) Leden Berliner Philharmoniker O.l.v. Iiro Rantala,Mozart Loses His Mojo,2026-12-02 13:00,2026-12-02 13:00,klara
 1,Ijsland Feat. Abel & Sef,Tijdsgeest,2026-11-27 18:40,2026-11-27 18:40,radio1
 1,Ikraaan,Dans,2026-11-29 02:52,2026-11-29 02:52,radio1
 1,Ila,Sorry,2026-11-28 18:44,2026-11-28 18:44,studio-brussel
@@ -3263,7 +3273,6 @@ keer,artiest,titel,eerste,laatste,zenders
 1,Jennifer Lopez Feat. Pitbull,On The Floor,2026-11-28 09:04,2026-11-28 09:04,mnm
 1,Jennifer Paige,Crush,2026-11-30 16:47,2026-11-30 16:47,radio2-vlaams-brabant
 1,Jenny Scheinman | Uitvoerder: Jenny Scheinman,Django In America,2026-11-27 19:49,2026-11-27 19:49,klara
-1,Jenny Scheinman | Uitvoerder: Jenny Scheinman (viool) Bill Frisell (gitaar) Carmen Staaf (piano) Tony Scherr (contrabas) Kenny Wollesen (drums),So Many Moons,2026-11-27 08:41,2026-11-27 08:41,klara
 1,Jeremie Makiese,Miss You,2026-11-30 20:44,2026-11-30 20:44,radio2-vlaams-brabant
 1,Jeremie Vrielynck,Op Weg Naar Mezelf,2026-11-29 15:22,2026-11-29 15:22,radio2-vlaams-brabant
 1,Jeremie Vrielynck,Als Je Hem Achterlaat,2026-11-30 21:24,2026-11-30 21:24,radio-bene
@@ -3469,6 +3478,7 @@ keer,artiest,titel,eerste,laatste,zenders
 1,Joseph Haydn | Uitvoerder: Le Concert De La Loge O.l.v. Julien Chauvin,Symfonie Nr.85 In Bes La Reine: 2.romance,2026-12-01 16:53,2026-12-01 16:53,klara
 1,Joseph Haydn | Uitvoerder: Marlis Petersen (sopraan) Werner Güra (tenor) Freiburger Barockorchester O.l.v. René Jacobs,"Die Jahreszeiten. Der Herbst: Ihr Schönen Aus Der Stadt, Kommt Her!",2026-12-02 11:48,2026-12-02 11:48,klara
 1,Joseph Haydn | Uitvoerder: Matthieu Idmtal (piano),Sonate Nr.60 In C Voor Piano: 1.allegro,2026-12-02 07:13,2026-12-02 07:13,klara
+1,Joseph Haydn | Uitvoerder: Matthieu Idmtal (piano),"Sonate Voor Piano Nr. 60 In C Groot, Hob Xvi:50: I Allegro",2026-12-02 13:08,2026-12-02 13:08,klara
 1,Joseph Haydn | Uitvoerder: Ole Edvard Antonsen (trompet) English Chamber Orchestra O.l.v. Jeffrey Tate,Concerto In Es Voor Trompet En Orkest: 3.finale. Allegro,2026-11-26 07:53,2026-11-26 07:53,klara
 1,Joseph Haydn | Uitvoerder: Orkest Van De 18e Eeuw O.l.v. Frans Brüggen,Symfonie Nr.83 In G De Hen: 1.allegro Spiritoso,2026-11-30 09:52,2026-11-30 09:52,klara
 1,Joseph Haydn | Uitvoerder: Paul Goodwin (hobo) The English Concert O.l.v. Trevor Pinnock,Concerto In C Voor Hobo En Orkest: 3.rondo,2026-11-26 09:08,2026-11-26 09:08,klara
@@ -3583,6 +3593,7 @@ keer,artiest,titel,eerste,laatste,zenders
 1,Kevin Olusola/mitch Grassi/scott Hoying/kirstin Maldonado/avi Kaplan | Uitvoerder: Mavis,Run To You,2026-12-01 08:50,2026-12-01 08:50,klara
 1,Kevin Puts | Uitvoerder: Miro String Quartet,Home: 1.warm With Rubato,2026-12-02 07:53,2026-12-02 07:53,klara
 1,Kevin Puts | Uitvoerder: Saint Louis Symphony Orchestra O.l.v. Stéphane Denève,Virelai (naar Guillaume De Machaut),2026-11-27 07:15,2026-11-27 07:15,klara
+1,Kevin Seddiki | Uitvoerder: Matheus Donato (cavaquinho) Kevin Seddiki (klassieke Gitaar),Mélodie Du Bonheur,2026-12-02 13:24,2026-12-02 13:24,klara
 1,Kevin Smuts | Uitvoerder: Studio-ensemble,My Octopus Teacher: She Ignited My Curiosity,2026-11-30 22:36,2026-11-30 22:36,klara
 1,Kevin Smuts | Uitvoerder: Studio-ensemble,My Octopus Teacher: There She Is,2026-11-30 22:38,2026-11-30 22:38,klara
 1,Khadja Nin,Wale Watu,2026-12-02 08:55,2026-12-02 08:55,radio-bene
@@ -3826,9 +3837,7 @@ keer,artiest,titel,eerste,laatste,zenders
 1,Ludwig Van Beethoven | Uitvoerder: Cecilia Bartoli (sopraan) András Schiff (piano),"In Questa Tomba Oscura, Woo 133",2026-12-01 16:43,2026-12-01 16:43,klara
 1,Ludwig Van Beethoven | Uitvoerder: Chamber Orchestra Of Europe O.l.v. Yannick Nézet-séguin,Symfonie Nr.8 In F Op.93: 2.allegretto Scherzando,2026-11-26 06:03,2026-11-26 06:03,klara
 1,Ludwig Van Beethoven | Uitvoerder: Daniel Müller-schott (cello) Angela Hewitt (piano),12 Variaties In F Op Ein Mädchen Oder Weibchen Uit Mozarts Zauberflöte Op.66,2026-11-27 14:59,2026-11-27 14:59,klara
-1,Ludwig Van Beethoven | Uitvoerder: David Bismuth (piano) Trio Goldberg,Pianokwartet Nr.3 In C Woo36: 1.allegro Vivace,2026-11-30 07:48,2026-11-30 07:48,klara
 1,Ludwig Van Beethoven | Uitvoerder: David Bismuth (piano) Trio Goldberg,Pianokwartet Nr.2 In D Woo36: 2.andante Con Moto,2026-12-01 19:15,2026-12-01 19:15,klara
-1,Ludwig Van Beethoven | Uitvoerder: David Bismuth (piano) Trio Goldberg,Pianokwartet Nr.3 In C Woo36: 2.adagio Con Espressione,2026-12-02 07:42,2026-12-02 07:42,klara
 1,Ludwig Van Beethoven | Uitvoerder: De Filharmonie O.l.v. Philippe Herreweghe,Symfonie Nr.6 In F Op.68 Pastorale: 1.erwachen Heiterer Empfindungen Bei Der Ankunft Auf Dem Lande. Allegro Ma Non Troppo,2026-12-02 06:08,2026-12-02 06:08,klara
 1,Ludwig Van Beethoven | Uitvoerder: Isabelle Faust (viool) Orchestra Mozart O.l.v. Claudio Abbado,Concerto In D Voor Viool En Orkest Op.61: 3.rondo,2026-11-28 11:34,2026-11-28 11:34,klara
 1,Ludwig Van Beethoven | Uitvoerder: James Ehnes (viool) Andrew Armstrong (piano),Sonate Nr.8 In G Voor Viool En Piano Op.30 Nr.3: 2.tempo Di Menuetto,2026-11-26 09:50,2026-11-26 09:50,klara
@@ -4006,6 +4015,7 @@ keer,artiest,titel,eerste,laatste,zenders
 1,Maurice Ravel | Uitvoerder: Orchestre De Paris O.l.v. Semyon Bychkov,Pavane Pour Une Infante Défunte,2026-11-29 11:52,2026-11-29 11:52,klara
 1,Maurice Ravel | Uitvoerder: Patricia Kopatchinskaja (viool) Fazil Say (piano),Sonate In G Voor Viool En Piano: 2.blues,2026-11-30 19:42,2026-11-30 19:42,klara
 1,Maurice Ravel | Uitvoerder: Pierre-laurent Aimard (piano) Cleveland Orchestra O.l.v. Pierre Boulez,Concerto In G Voor Piano En Orkest: 2.adagio Assai,2026-11-29 14:14,2026-11-29 14:14,klara
+1,Maurice Ravel | Uitvoerder: Quatuor Ebène,Strijkkwartet In F: 2.assez Vif-très Rythmé,2026-12-02 13:35,2026-12-02 13:35,klara
 1,Maurice Ravel | Uitvoerder: Seong-jin Cho (piano),Sonatine Voor Piano,2026-11-30 16:08,2026-11-30 16:08,klara
 1,Maurice Yvain | Uitvoerder: Agathe Peyrat (sopraan) Pierre Cussac (accordeon),Je Chante La Nuit,2026-11-29 09:28,2026-11-29 09:28,klara
 1,Mauro Pawlowski,Let Me Know,2026-11-30 07:27,2026-11-30 07:27,tijdloze
@@ -4150,6 +4160,7 @@ keer,artiest,titel,eerste,laatste,zenders
 1,Muse,Plug In Baby,2026-12-02 03:49,2026-12-02 03:49,tijdloze
 1,Musical Youth,Pass The Dutchie,2026-11-26 14:19,2026-11-26 14:19,radio1
 1,Mylo,Drop The Pressure,2026-11-30 13:09,2026-11-30 13:09,studio-brussel
+1,Myriam Alter | Uitvoerder: Michel Bisceglia (piano) Nic Thys (contrabas) Lander Gyselinck (drums),Above All,2026-12-02 12:42,2026-12-02 12:42,klara
 1,Márcio Faraco | Uitvoerder: Marcio Faraco Group,Paris,2026-12-01 18:49,2026-12-01 18:49,klara
 1,Måneskin,The Loneliest,2026-11-28 03:58,2026-11-28 03:58,mnm
 1,Måns Zelmerlöw,Heroes,2026-11-28 09:48,2026-11-28 09:48,mnm
@@ -4307,6 +4318,7 @@ keer,artiest,titel,eerste,laatste,zenders
 1,One Direction,Best Song Ever,2026-12-02 01:09,2026-12-02 01:09,mnm
 1,One Track Brain Feat Mariem Hassan,Cool Abdoul Theme Song,2026-11-29 10:10,2026-11-29 10:10,studio-brussel
 1,"Orchestra Baobab, Rodolphe 'rudy' Gomis | Uitvoerder: Orchestra Baobab",Ana Maria,2026-11-29 19:05,2026-11-29 19:05,klara
+1,Orchestra Baobab/thierno Koité/mountaga Kouyate | Uitvoerder: Orchestra Baobab,Casamance,2026-12-02 12:15,2026-12-02 12:15,klara
 1,Orchestral Manoeuvres In The Dark,Locomotion,2026-11-26 06:34,2026-11-26 06:34,radio-bene
 1,Orchestral Manoeuvres In The Dark,Electricity,2026-11-30 14:46,2026-11-30 14:46,tijdloze
 1,Oriana Ikomo,What's On Your Mind,2026-11-30 20:06,2026-11-30 20:06,radio1
@@ -4413,6 +4425,7 @@ keer,artiest,titel,eerste,laatste,zenders
 1,Peter Tsjaikovski | Uitvoerder: Arthur Grumiaux (viool) Koninklijk Concertgebouworkest Amsterdam O.l.v. Bernard Haitink,Concerto In D Voor Viool En Orkest Op.35: 3.finale,2026-11-28 12:07,2026-11-28 12:07,klara
 1,Peter Tsjaikovski | Uitvoerder: Brussels Philharmonic O.l.v. Michel Tabachnik,Symfonie Nr.6 In B Op.74 Pathétique: 3.allegro Molto Vivace,2026-11-30 10:51,2026-11-30 10:51,klara
 1,Peter Tsjaikovski | Uitvoerder: Camerata De Lausanne O.l.v. Pierre Amoyal,Souvenir De Florence Op.70: 4.allegro Vivace,2026-12-01 06:52,2026-12-01 06:52,klara
+1,Peter Tsjaikovski/arr.arcadi Volodos | Uitvoerder: Matthieu Idmtal (piano),Slaapliedje In Een Storm Op. 54 Nr. 10,2026-12-02 13:05,2026-12-02 13:05,klara
 1,Petula Clark,My Love,2026-11-26 07:44,2026-11-26 07:44,radio-bene
 1,Petula Clark,Down Town,2026-11-28 10:14,2026-11-28 10:14,radio-bene
 1,Petula Clark,La Nuit N'en Finit Plus,2026-11-30 14:33,2026-11-30 14:33,radio-bene
@@ -4659,6 +4672,7 @@ keer,artiest,titel,eerste,laatste,zenders
 1,Rod Stewart,Young Turks,2026-11-28 19:06,2026-11-28 19:06,radio2-vlaams-brabant
 1,Rod Stewart,Da Ya Think I'm Sexy,2026-11-30 02:54,2026-11-30 02:54,tijdloze
 1,Rod Stewart,You're In My Heart,2026-11-30 07:51,2026-11-30 07:51,radio2-vlaams-brabant
+1,Rod Stewart,I Don't Want To Talk About It,2026-12-02 12:50,2026-12-02 12:50,radio-bene
 1,Rodan,Bible Silver Corner,2026-11-30 23:41,2026-11-30 23:41,radio1
 1,Rodriguez,Sugar Man,2026-11-30 01:15,2026-11-30 01:15,tijdloze
 1,"Roel Van Camp, Gregory Frateur | Uitvoerder: Dez Mona, B.o.x",Fellow Traveller,2026-11-26 20:02,2026-11-26 20:02,klara
@@ -4842,6 +4856,7 @@ keer,artiest,titel,eerste,laatste,zenders
 1,Sheppard,Geronimo,2026-11-28 05:10,2026-11-28 05:10,mnm
 1,Sheryl Crow,Soak Up The Sun,2026-12-02 07:34,2026-12-02 07:34,radio1
 1,Shht,Stocklyfe,2026-11-29 23:45,2026-11-29 23:45,radio1
+1,"Shiekh Iman, Ahmad Fouad Najem | Uitvoerder: Ramzi Aburedwan & Dal'ouna Ensemble",Idha Al Shamsi,2026-12-02 13:21,2026-12-02 13:21,klara
 1,Shirley And Company,"Shame, Shame, Shame",2026-12-01 16:40,2026-12-01 16:40,radio-bene
 1,Shirley Bassey,Goldfinger,2026-12-01 08:40,2026-12-01 08:40,radio-bene
 1,Shirley Bassey,This Is My Life,2026-12-01 15:49,2026-12-01 15:49,radio-bene
@@ -5591,6 +5606,7 @@ keer,artiest,titel,eerste,laatste,zenders
 1,Will Tura,'t Leven Is Als Toneel,2026-12-01 20:15,2026-12-01 20:15,radio-bene
 1,Will Tura,Katia,2026-12-02 08:51,2026-12-02 08:51,radio-bene
 1,Will Tura,Route 66,2026-12-02 09:45,2026-12-02 09:45,radio-bene
+1,Will Tura,Mooi 't Leven Is Mooi,2026-12-02 12:46,2026-12-02 12:46,radio-bene
 1,Will.i.am & Britney Spears,Scream & Shout,2026-12-02 12:48,2026-12-02 12:48,studio-brussel
 1,Willeke Alberti,Carolientje,2026-12-01 04:50,2026-12-01 04:50,radio-bene
 1,Willeke Alberti,Samen Zijn,2026-12-01 20:34,2026-12-01 20:34,radio-bene
