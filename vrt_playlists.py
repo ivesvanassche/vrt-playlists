@@ -51,8 +51,19 @@ HEADERS = {
 }
 TZ = ZoneInfo("Europe/Brussels")
 HIER = Path(__file__).resolve().parent
-QUERY_GIDS = (HIER / "queries" / "ProgramGuidePage.graphql").read_text(encoding="utf-8")
-QUERY_COMPONENT = (HIER / "queries" / "component.graphql").read_text(encoding="utf-8")
+
+
+def lees_query(naam: str) -> str:
+    """Zoekt het query-bestand in de map queries/ of in de hoofdmap."""
+    for pad in (HIER / "queries" / naam, HIER / naam):
+        if pad.exists():
+            return pad.read_text(encoding="utf-8")
+    raise SystemExit(f"Bestand {naam} niet gevonden. Upload het naar de repo "
+                     f"(in de hoofdmap of in de map queries).")
+
+
+QUERY_GIDS = lees_query("ProgramGuidePage.graphql")
+QUERY_COMPONENT = lees_query("component.graphql")
 
 DATA = Path("data")
 PLAYS = DATA / "plays.csv"
