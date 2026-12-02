@@ -1,1 +1,22 @@
 # vrt-playlists
+
+Haalt elke dag de playlists van de VRT-radiozenders op via de gids van VRT MAX
+en bewaart elk gedraaid nummer. De VRT toont telkens de laatste 7 dagen;
+door dagelijks op te halen groeit hier een volledig archief.
+
+## Bestanden
+
+- `vrt_playlists.py`: haalt per zender en per dag de programma's op, en per programma de playlist.
+- `queries/`: de vragen die VRT MAX zelf aan de VRT-dienst stelt.
+- `data/plays.csv`: elk gedraaid nummer (zender, datum, uur, programma, artiest, titel).
+- `data/done.json`: welke dagen al volledig opgehaald zijn.
+- `update.bat`: hetzelfde ophalen vanaf een pc thuis (alleen nodig als de VRT GitHub blokkeert).
+
+## Zenders
+
+Bovenaan `vrt_playlists.py` staat per zender `"actief": True` of `False`:
+Radio 1, Studio Brussel, MNM, Radio 2, Klara, De Tijdloze, Radio Bene.
+
+## Workflow (tab Actions)
+
+- **VRT radio playlists**: draait vanzelf elke ochtend, of handmatig via Run workflow.
