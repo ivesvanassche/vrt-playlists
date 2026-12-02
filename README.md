@@ -9,6 +9,9 @@ door dagelijks op te halen groeit hier een volledig archief.
 - `vrt_playlists.py`: haalt per zender en per dag de programma's op, en per programma de playlist.
 - `queries/`: de vragen die VRT MAX zelf aan de VRT-dienst stelt.
 - `data/plays.csv`: elk gedraaid nummer (zender, datum, uur, programma, artiest, titel).
+- `data/songs.csv`: per nummer hoeveel keer het gedraaid is, eerste en laatste keer.
+- `data/site.json`: compacte versie voor de website.
+- `index.html`: de website (GitHub Pages).
 - `data/done.json`: welke dagen al volledig opgehaald zijn.
 - `update.bat`: hetzelfde ophalen vanaf een pc thuis (alleen nodig als de VRT GitHub blokkeert).
 

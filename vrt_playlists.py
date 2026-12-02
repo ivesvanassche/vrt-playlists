@@ -6,6 +6,7 @@ Werking:
      (dezelfde vraag als de pagina vrt.be/vrtmax/tv-gids/radio1/<datum>/).
   2. Per uitgezonden aflevering de playlist opvragen.
   3. Alle nummers bewaren in data/plays.csv.
+  4. Tellen per nummer: data/songs.csv en data/site.json (voor de website).
 
 De VRT toont alleen de laatste 7 dagen, dus dit script moet minstens
 om de paar dagen draaien. Nummers die er al in staan, worden niet
@@ -19,6 +20,7 @@ import base64
 import csv
 import datetime
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -68,6 +70,8 @@ QUERY_COMPONENT = lees_query("component.graphql")
 DATA = Path("data")
 PLAYS = DATA / "plays.csv"
 DONE = DATA / "done.json"
+SONGS = DATA / "songs.csv"
+SITE = DATA / "site.json"
 VELDEN = ["zender", "datum", "programma", "tijd", "start", "eind", "artiest", "titel", "aflevering"]
 PAUZE = 0.5   # seconden tussen verzoeken
 DAGEN_TERUG = 8
@@ -184,10 +188,70 @@ def lokaal(iso: str, fmt: str) -> str:
         return ""
 
 
+# ---------- Verwerking: tellen per nummer ----------
+
+def sleutel(artiest: str, titel: str) -> str:
+    """Zelfde nummer herkennen, ook als hoofdletters of spaties verschillen."""
+    norm = lambda x: re.sub(r"\s+", " ", x).strip().casefold()
+    return norm(artiest) + "\t" + norm(titel)
+
+
+def verwerk(plays: list[dict]) -> None:
+    """Maakt songs.csv (telling per nummer) en site.json (voor de website)."""
+    plays = sorted(plays, key=lambda r: r["start"])
+    songs: dict = {}
+    for p in plays:
+        k = sleutel(p["artiest"], p["titel"])
+        s = songs.setdefault(k, {"artiest": p["artiest"], "titel": p["titel"], "keer": 0,
+                                 "eerste": p["start"], "laatste": p["start"], "zenders": set()})
+        s["artiest"], s["titel"] = p["artiest"], p["titel"]   # laatst gebruikte schrijfwijze
+        s["keer"] += 1
+        s["laatste"] = p["start"]
+        s["zenders"].add(p["zender"])
+
+    DATA.mkdir(parents=True, exist_ok=True)
+    with SONGS.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["keer", "artiest", "titel", "eerste", "laatste", "zenders"])
+        for s in sorted(songs.values(), key=lambda s: (-s["keer"], s["artiest"].casefold())):
+            w.writerow([s["keer"], s["artiest"], s["titel"], lokaal(s["eerste"], "%Y-%m-%d %H:%M"),
+                        lokaal(s["laatste"], "%Y-%m-%d %H:%M"), ",".join(sorted(s["zenders"]))])
+
+    # Compact formaat voor de website: kolommen met indexen i.p.v. herhaalde tekst
+    song_idx = {k: i for i, k in enumerate(songs)}
+    zenders = sorted({p["zender"] for p in plays})
+    programmas = sorted({p["programma"] for p in plays})
+    z_idx = {z: i for i, z in enumerate(zenders)}
+    p_idx = {q: i for i, q in enumerate(programmas)}
+    kol = {"s": [], "t": [], "z": [], "p": []}
+    for p in plays:
+        try:
+            t = int(datetime.datetime.fromisoformat(p["start"].replace("Z", "+00:00")).timestamp() // 60)
+        except ValueError:
+            continue
+        kol["s"].append(song_idx[sleutel(p["artiest"], p["titel"])])
+        kol["t"].append(t)
+        kol["z"].append(z_idx[p["zender"]])
+        kol["p"].append(p_idx[p["programma"]])
+    site = {
+        "generated": datetime.datetime.now(TZ).isoformat(timespec="minutes"),
+        "songs": [[s["artiest"], s["titel"]] for s in songs.values()],
+        "zenders": [[z, ZENDERS.get(z, {}).get("naam", z)] for z in zenders],
+        "programmas": programmas,
+        "plays": kol,   # per keer gedraaid: nummer, tijd (minuten sinds 1970, UTC), zender, programma
+    }
+    SITE.write_text(json.dumps(site, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"Verwerkt: {len(songs)} verschillende nummers, {len(kol['s'])} keer gedraaid.")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dagen", type=int, default=DAGEN_TERUG, help="hoeveel dagen terug (VRT toont er 7)")
+    ap.add_argument("--alleen-verwerken", action="store_true", help="niets ophalen, enkel songs.csv en site.json maken")
     args = ap.parse_args()
+    if args.alleen_verwerken:
+        verwerk(laad_plays())
+        return 0
 
     vandaag = datetime.datetime.now(TZ).date()
     done = json.loads(DONE.read_text(encoding="utf-8")) if DONE.exists() else {}
@@ -242,6 +306,7 @@ def main() -> int:
     DATA.mkdir(parents=True, exist_ok=True)
     bewaar_plays(plays)
     DONE.write_text(json.dumps(done, indent=1), encoding="utf-8")
+    verwerk(plays)
     print(f"\nKlaar: {nieuw_totaal} nieuwe nummers, {len(plays)} in totaal.")
     if nieuw_totaal == 0 and fouten:
         print("Geen enkele dag kon opgehaald worden.")

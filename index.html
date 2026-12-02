@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gedraaid</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📻</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #e8ebf1;
+  --surface: #f6f7fa;
+  --ink: #1b1d2e;
+  --muted: #5a5f77;
+  --line: #d2d6e1;
+  --onair: #d7263d;
+  --onair-soft: #f6d8dc;
+  --meter: #2f3a66;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12141f;
+    --surface: #1a1d2c;
+    --ink: #e8e9f1;
+    --muted: #9da2bd;
+    --line: #2c3046;
+    --onair: #ff5a6e;
+    --onair-soft: #3b1d25;
+    --meter: #8f9ee0;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 "Instrument Sans", system-ui, sans-serif; }
+.wrap { max-width: 62rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+:focus-visible { outline: 3px solid var(--onair); outline-offset: 2px; }
+.big { font-family: "Big Shoulders Display", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+
+/* Kop */
+.masthead { display: flex; align-items: end; gap: 1rem; flex-wrap: wrap; }
+.masthead h1 { margin: 0; font: 800 clamp(3rem, 11vw, 6rem)/.85 "Big Shoulders Display", sans-serif; letter-spacing: -.01em; }
+.onair { display: inline-flex; align-items: center; gap: .45rem; color: var(--onair); font-weight: 700; font-size: .9rem; margin-bottom: .55rem; }
+.onair::before { content: ""; width: .65rem; height: .65rem; border-radius: 50%; background: var(--onair); }
+#sub { margin: .8rem 0 0; color: var(--muted); max-width: 46rem; }
+
+/* Bediening */
+.controls {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  display: flex; flex-wrap: wrap; gap: .6rem .9rem; align-items: center;
+  padding: 1.1rem 0 .9rem; margin-top: 1.5rem; border-bottom: 1px solid var(--line);
+}
+.seg { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.seg button { font: 600 .92rem/1 "Instrument Sans", sans-serif; color: var(--muted); background: none; border: 0; border-radius: 999px; padding: .55rem .95rem; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+select, input[type="date"], .search {
+  font: 500 .92rem/1.2 "Instrument Sans", sans-serif; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: .45rem .6rem;
+}
+select { cursor: pointer; max-width: 15rem; }
+.search { flex: 1 1 12rem; min-width: 0; border-radius: 999px; padding: .55rem 1rem; }
+.filters { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
+.filters label { display: inline-flex; align-items: center; gap: .45rem; color: var(--muted); font-size: .9rem; }
+.filters [hidden] { display: none; }
+.reset { font: 600 .85rem/1 "Instrument Sans", sans-serif; color: var(--muted); background: none; border: 0; padding: .45rem .2rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.reset[hidden] { display: none; }
+.count { margin-left: auto; color: var(--muted); font-size: .88rem; }
+
+/* Lijst */
+.status { color: var(--muted); padding: 2rem 0; }
+ol.list { list-style: none; margin: 0; padding: 0; }
+.row {
+  display: grid; grid-template-columns: 3rem 6.5rem 1fr auto; gap: .2rem 1rem; align-items: center;
+  padding: .7rem 0; border-bottom: 1px solid var(--line); cursor: pointer;
+}
+.row:hover .name { text-decoration: underline; text-underline-offset: 3px; }
+.rank { font-weight: 700; font-size: 1.5rem; color: var(--muted); text-align: right; }
+.row:nth-child(-n+3) .rank { color: var(--onair); }
+.plays { display: grid; gap: .3rem; }
+.plays b { font-weight: 800; font-size: 2rem; line-height: .9; }
+.plays small { color: var(--muted); font-size: .78rem; margin-left: .2rem; font-family: "Instrument Sans", sans-serif; font-weight: 500; }
+.meter { height: 5px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--meter); }
+.row:nth-child(-n+3) .meter i { background: var(--onair); }
+.name { font-weight: 700; font-size: 1.05rem; }
+.by { color: var(--muted); }
+.when { color: var(--muted); font-size: .85rem; text-align: right; white-space: nowrap; }
+.log { grid-template-columns: 6.8rem 1fr auto; cursor: default; }
+.log .time { font-weight: 700; font-size: 1.35rem; line-height: 1; }
+.log .time small { display: block; font: 500 .8rem/1.3 "Instrument Sans", sans-serif; color: var(--muted); }
+.log .name { cursor: pointer; }
+.more { display: block; margin: 1.5rem auto 0; font: 600 .95rem/1 "Instrument Sans", sans-serif; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: .75rem 1.4rem; cursor: pointer; }
+.more[hidden] { display: none; }
+
+/* Detailvenster */
+dialog { width: min(44rem, 100vw - 1.5rem); max-height: 90vh; padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); }
+dialog::backdrop { background: rgb(10 12 25 / .55); }
+.dlg-head { position: sticky; top: 0; z-index: 1; background: var(--surface); padding: 1.1rem 1.3rem .9rem; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; gap: .5rem; }
+.dlg-head h2 { margin: 0; font: 800 2rem/1 "Big Shoulders Display", sans-serif; }
+.dlg-head p { margin: .25rem 0 0; color: var(--muted); }
+.close { font: 600 1.5rem/1 sans-serif; background: none; border: 0; color: var(--muted); cursor: pointer; align-self: start; padding: .2rem .4rem; }
+.dlg-body { padding: 1rem 1.3rem 1.5rem; display: grid; gap: 1.4rem; }
+.facts { display: flex; flex-wrap: wrap; gap: 1rem 2rem; }
+.facts div { display: grid; }
+.facts b { font: 800 1.9rem/1 "Big Shoulders Display", sans-serif; }
+.facts span { color: var(--muted); font-size: .85rem; }
+.links { display: flex; gap: .5rem; flex-wrap: wrap; }
+.links a { font: 600 .88rem/1 "Instrument Sans", sans-serif; color: var(--ink); text-decoration: none; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: .55rem .9rem; }
+.links a:hover { border-color: var(--muted); }
+h3 { margin: 0 0 .5rem; font-size: 1rem; }
+.months { display: flex; align-items: end; gap: 3px; height: 5rem; }
+.months div { flex: 1; background: var(--meter); border-radius: 2px 2px 0 0; min-height: 1px; }
+.months-axis { display: flex; justify-content: space-between; color: var(--muted); font-size: .78rem; margin-top: .3rem; }
+.split { display: grid; grid-template-columns: 1fr auto; gap: .2rem 1rem; font-size: .92rem; }
+.split span:nth-child(even) { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+td { padding: .35rem .5rem .35rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.muted { color: var(--muted); }
+
+footer { margin-top: 3rem; color: var(--muted); font-size: .85rem; }
+
+@media (max-width: 40rem) {
+  .row { grid-template-columns: 2rem 4.6rem 1fr; }
+  .plays b { font-size: 1.6rem; }
+  .when { grid-column: 3; text-align: left; }
+  .log { grid-template-columns: 5.2rem 1fr; }
+  .log .when { grid-column: 2; }
+  .controls { position: static; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="masthead">
+    <h1>Gedraaid</h1>
+    <span class="onair">Playlists van de VRT-radio</span>
+  </header>
+  <p id="sub">Gegevens laden…</p>
+
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Weergave">
+      <button data-view="songs" aria-pressed="true">Nummers</button>
+      <button data-view="artists" aria-pressed="false">Artiesten</button>
+      <button data-view="log" aria-pressed="false">Logboek</button>
+    </div>
+    <input class="search" type="search" placeholder="Zoek artiest of titel" aria-label="Zoek artiest of titel">
+    <div class="filters">
+      <label>Zender <select id="fZender"><option value="">Alle zenders</option></select></label>
+      <label>Programma <select id="fProg"><option value="">Alle programma's</option></select></label>
+      <label>Periode
+        <select id="fPeriode"></select>
+      </label>
+      <label id="vanWrap" hidden>Van <input type="date" id="fVan"></label>
+      <label id="totWrap" hidden>Tot en met <input type="date" id="fTot"></label>
+      <button class="reset" id="fReset" hidden>Filters wissen</button>
+      <span class="count" id="fCount"></span>
+    </div>
+  </div>
+
+  <main>
+    <p class="status" id="status">Playlists laden…</p>
+    <ol class="list" id="list"></ol>
+    <button class="more" id="more" hidden></button>
+  </main>
+
+  <footer id="foot"></footer>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <div class="dlg-head">
+    <div><h2 id="dlgTitle"></h2><p id="dlgArtist"></p></div>
+    <button class="close" id="dlgClose" aria-label="Sluiten">×</button>
+  </div>
+  <div class="dlg-body" id="dlgBody"></div>
+</dialog>
+
+<script>
+const PAGE = 100;
+const TZ = "Europe/Brussels";
+const state = { view: "songs", q: "", zender: "", prog: "", periode: "30", van: "", tot: "" };
+let D = null;              // site.json
+let view = { rows: [], shown: 0 };
+let norm = [];             // genormaliseerde zoektekst per nummer
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const nf = new Intl.NumberFormat("nl-BE");
+const fold = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const fmtDag = new Intl.DateTimeFormat("nl-BE", { timeZone: TZ, day: "numeric", month: "short", year: "numeric" });
+const fmtDagKort = new Intl.DateTimeFormat("nl-BE", { timeZone: TZ, weekday: "short", day: "numeric", month: "short" });
+const fmtUur = new Intl.DateTimeFormat("nl-BE", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
+const fmtISO = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });
+const fmtMaand = new Intl.DateTimeFormat("nl-BE", { timeZone: TZ, month: "short", year: "2-digit" });
+const toDate = t => new Date(t * 60000);
+const dag = t => fmtDag.format(toDate(t));
+const uur = t => fmtUur.format(toDate(t));
+const keer = n => `${nf.format(n)} keer`;
+
+/* ---------- Periode ---------- */
+function vulPeriodes() {
+  const P = D.plays;
+  const jaren = [...new Set(P.t.map(t => fmtISO.format(toDate(t)).slice(0, 4)))].sort().reverse();
+  $("#fPeriode").innerHTML = [
+    ["7", "Laatste 7 dagen"], ["30", "Laatste 30 dagen"], ["90", "Laatste 3 maanden"], ["365", "Laatste 12 maanden"],
+    ...jaren.map(j => ["j" + j, j]), ["all", "Alles"], ["custom", "Aangepast…"],
+  ].map(([v, l]) => `<option value="${v}"${v === state.periode ? " selected" : ""}>${esc(l)}</option>`).join("");
+}
+function periodeGrenzen() {
+  const P = D.plays, laatste = P.t.length ? P.t[P.t.length - 1] : 0;
+  const p = state.periode;
+  if (p === "all") return [-Infinity, Infinity];
+  if (/^\d+$/.test(p)) return [laatste - (+p) * 1440, Infinity];
+  if (p.startsWith("j")) {
+    const j = p.slice(1);
+    return [lokaalNaarT(`${j}-01-01`), lokaalNaarT(`${+j + 1}-01-01`) - 1];
+  }
+  if (p === "custom") {
+    return [state.van ? lokaalNaarT(state.van) : -Infinity,
+            state.tot ? lokaalNaarT(state.tot) + 1440 - 1 : Infinity];
+  }
+  return [-Infinity, Infinity];
+}
+// "2026-03-01" (Belgische tijd) -> minuten sinds 1970 UTC, met correctie voor zomer-/wintertijd
+function lokaalNaarT(iso) {
+  const utc = Date.parse(iso + "T00:00:00Z") / 60000;
+  const off = (new Date(utc * 60000).toLocaleString("en-US", { timeZone: TZ, timeZoneName: "shortOffset" }).match(/GMT([+-]\d+)/) || [0, "+1"])[1];
+  return utc - (+off) * 60;
+}
+
+/* ---------- Filteren ---------- */
+function gefilterd() {
+  const P = D.plays, [van, tot] = periodeGrenzen();
+  const z = state.zender === "" ? -1 : +state.zender;
+  const pr = state.prog === "" ? -1 : +state.prog;
+  const q = fold(state.q.trim());
+  const songOk = q ? D.songs.map((_, i) => norm[i].includes(q)) : null;
+  const idx = [];
+  for (let i = 0; i < P.s.length; i++) {
+    const t = P.t[i];
+    if (t < van || t > tot) continue;
+    if (z >= 0 && P.z[i] !== z) continue;
+    if (pr >= 0 && P.p[i] !== pr) continue;
+    if (songOk && !songOk[P.s[i]]) continue;
+    idx.push(i);
+  }
+  return idx;
+}
+
+/* ---------- Weergeven ---------- */
+function render() {
+  const P = D.plays, idx = gefilterd();
+  $("#vanWrap").hidden = $("#totWrap").hidden = state.periode !== "custom";
+  $("#fReset").hidden = !(state.q || state.zender || state.prog || state.periode !== "30");
+
+  let rows;
+  if (state.view === "songs") {
+    const m = new Map();
+    for (const i of idx) {
+      const s = P.s[i]; let a = m.get(s);
+      if (!a) m.set(s, a = { s, n: 0, last: 0 });
+      a.n++; if (P.t[i] > a.last) a.last = P.t[i];
+    }
+    rows = [...m.values()].sort((a, b) => b.n - a.n || b.last - a.last);
+  } else if (state.view === "artists") {
+    const m = new Map();
+    for (const i of idx) {
+      const art = D.songs[P.s[i]][0], k = fold(art); let a = m.get(k);
+      if (!a) m.set(k, a = { artiest: art, n: 0, songs: new Set(), last: 0 });
+      a.n++; a.songs.add(P.s[i]); if (P.t[i] > a.last) a.last = P.t[i];
+    }
+    rows = [...m.values()].sort((a, b) => b.n - a.n || b.last - a.last);
+  } else {
+    rows = idx.slice().reverse();
+  }
+  const max = rows.length && state.view !== "log" ? rows[0].n : 1;
+  view = { rows, shown: 0, max };
+
+  const wat = state.view === "songs" ? "nummers" : state.view === "artists" ? "artiesten" : "keer gedraaid";
+  $("#fCount").textContent = state.view === "log" ? `${nf.format(rows.length)} keer gedraaid`
+    : `${nf.format(rows.length)} ${wat}, ${nf.format(idx.length)} keer gedraaid`;
+  $("#status").hidden = rows.length > 0;
+  $("#status").textContent = "Niets gedraaid dat aan deze filters voldoet.";
+  $("#list").innerHTML = "";
+  showMore();
+}
+
+function showMore() {
+  const next = view.rows.slice(view.shown, view.shown + PAGE);
+  $("#list").insertAdjacentHTML("beforeend", next.map((r, k) => rowHtml(r, view.shown + k)).join(""));
+  view.shown += next.length;
+  const rest = view.rows.length - view.shown;
+  $("#more").hidden = rest <= 0;
+  $("#more").textContent = `Toon meer (nog ${nf.format(rest)})`;
+}
+
+function meter(n) { return `<span class="meter"><i style="width:${Math.max(2, n / view.max * 100)}%"></i></span>`; }
+
+function rowHtml(r, i) {
+  const P = D.plays;
+  if (state.view === "songs") {
+    const [art, tit] = D.songs[r.s];
+    return `<li class="row" data-song="${r.s}">
+      <span class="rank big">${i + 1}</span>
+      <span class="plays big"><b>${nf.format(r.n)}<small>keer</small></b>${meter(r.n)}</span>
+      <span><span class="name">${esc(tit)}</span><br><span class="by">${esc(art)}</span></span>
+      <span class="when">laatst ${esc(dag(r.last))}</span>
+    </li>`;
+  }
+  if (state.view === "artists") {
+    return `<li class="row" data-artist="${esc(r.artiest)}">
+      <span class="rank big">${i + 1}</span>
+      <span class="plays big"><b>${nf.format(r.n)}<small>keer</small></b>${meter(r.n)}</span>
+      <span><span class="name">${esc(r.artiest)}</span><br><span class="by">${r.songs.size} ${r.songs.size === 1 ? "nummer" : "verschillende nummers"}</span></span>
+      <span class="when">laatst ${esc(dag(r.last))}</span>
+    </li>`;
+  }
+  const [art, tit] = D.songs[P.s[r]];
+  return `<li class="row log">
+    <span class="time big">${uur(P.t[r])}<small>${esc(fmtDagKort.format(toDate(P.t[r])))}</small></span>
+    <span><span class="name" data-song="${P.s[r]}">${esc(tit)}</span><br><span class="by">${esc(art)}</span></span>
+    <span class="when">${esc(D.programmas[P.p[r]])}<br>${esc(D.zenders[P.z[r]][1])}</span>
+  </li>`;
+}
+
+/* ---------- Detail van één nummer ---------- */
+function openSong(s) {
+  const P = D.plays, [art, tit] = D.songs[s];
+  const alle = [], inFilter = new Set(gefilterd());
+  for (let i = 0; i < P.s.length; i++) if (P.s[i] === s) alle.push(i);
+  const nFilter = alle.filter(i => inFilter.has(i)).length;
+  const perZ = {}, perP = {};
+  alle.forEach(i => { perZ[P.z[i]] = (perZ[P.z[i]] || 0) + 1; perP[P.p[i]] = (perP[P.p[i]] || 0) + 1; });
+  const split = (o, naam) => Object.entries(o).sort((a, b) => b[1] - a[1])
+    .map(([k, n]) => `<span>${esc(naam(k))}</span><span>${keer(n)}</span>`).join("");
+
+  // per maand, over de hele periode waarin er data is
+  const maandVan = t => fmtISO.format(toDate(t)).slice(0, 7);
+  const eersteM = maandVan(P.t[0]), laatsteM = maandVan(P.t[P.t.length - 1]);
+  const maanden = []; let [y, m] = eersteM.split("-").map(Number);
+  while (`${y}-${String(m).padStart(2, "0")}` <= laatsteM) { maanden.push(`${y}-${String(m).padStart(2, "0")}`); if (++m > 12) { m = 1; y++; } }
+  const perM = {}; alle.forEach(i => { const k = maandVan(P.t[i]); perM[k] = (perM[k] || 0) + 1; });
+  const maxM = Math.max(1, ...Object.values(perM));
+  const maandLabel = k => fmtMaand.format(new Date(k + "-15T12:00:00Z"));
+
+  const zoek = encodeURIComponent(`${art} ${tit}`);
+  $("#dlgTitle").textContent = tit;
+  $("#dlgArtist").textContent = art;
+  $("#dlgBody").innerHTML = `
+    <div class="facts">
+      <div><b>${nf.format(alle.length)}</b><span>keer gedraaid in totaal</span></div>
+      <div><b>${nf.format(nFilter)}</b><span>binnen je filters</span></div>
+      <div><b>${esc(dag(P.t[alle[0]]))}</b><span>eerst gedraaid</span></div>
+      <div><b>${esc(dag(P.t[alle[alle.length - 1]]))}</b><span>laatst gedraaid</span></div>
+    </div>
+    <div class="links">
+      <a href="https://www.youtube.com/results?search_query=${zoek}" target="_blank" rel="noopener">▶ YouTube</a>
+      <a href="https://open.spotify.com/search/${zoek}" target="_blank" rel="noopener">Spotify</a>
+    </div>
+    ${maanden.length > 1 ? `<div><h3>Per maand</h3>
+      <div class="months">${maanden.map(k => `<div style="height:${(perM[k] || 0) / maxM * 100}%" title="${esc(maandLabel(k))}: ${keer(perM[k] || 0)}"></div>`).join("")}</div>
+      <div class="months-axis"><span>${esc(maandLabel(maanden[0]))}</span><span>${esc(maandLabel(maanden[maanden.length - 1]))}</span></div></div>` : ""}
+    <div><h3>Per zender</h3><div class="split">${split(perZ, k => D.zenders[k][1])}</div></div>
+    <div><h3>Per programma</h3><div class="split">${split(perP, k => D.programmas[k])}</div></div>
+    <div><h3>Alle keren gedraaid</h3>
+      <table>${alle.slice(-300).reverse().map(i => `<tr><td>${esc(dag(P.t[i]))} ${uur(P.t[i])}</td><td>${esc(D.programmas[P.p[i]])}</td><td class="muted">${esc(D.zenders[P.z[i]][1])}</td></tr>`).join("")}</table>
+      ${alle.length > 300 ? `<p class="by">En nog ${nf.format(alle.length - 300)} keer eerder. Gebruik de periodefilter om verder terug te kijken.</p>` : ""}
+    </div>`;
+  $("#dlg").showModal();
+  $("#dlg").scrollTop = 0;
+}
+
+/* ---------- Gebeurtenissen ---------- */
+document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => {
+  state.view = b.dataset.view;
+  document.querySelectorAll("[data-view]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  render();
+});
+let zoekTimer;
+$(".search").oninput = e => { state.q = e.target.value; clearTimeout(zoekTimer); zoekTimer = setTimeout(render, 150); };
+$("#fZender").onchange = e => { state.zender = e.target.value; render(); };
+$("#fProg").onchange = e => { state.prog = e.target.value; render(); };
+$("#fPeriode").onchange = e => { state.periode = e.target.value; render(); };
+$("#fVan").onchange = e => { state.van = e.target.value; render(); };
+$("#fTot").onchange = e => { state.tot = e.target.value; render(); };
+$("#fReset").onclick = () => {
+  Object.assign(state, { q: "", zender: "", prog: "", periode: "30", van: "", tot: "" });
+  $(".search").value = ""; $("#fZender").value = ""; $("#fProg").value = ""; $("#fPeriode").value = "30";
+  $("#fVan").value = ""; $("#fTot").value = "";
+  render();
+};
+$("#list").onclick = e => {
+  const s = e.target.closest("[data-song]");
+  if (s) { openSong(+s.dataset.song); return; }
+  const a = e.target.closest("[data-artist]");
+  if (a) {
+    state.q = a.dataset.artist; $(".search").value = state.q;
+    state.view = "songs";
+    document.querySelectorAll("[data-view]").forEach(x => x.setAttribute("aria-pressed", x.dataset.view === "songs"));
+    render(); window.scrollTo({ top: 0 });
+  }
+};
+$("#more").onclick = showMore;
+if ("IntersectionObserver" in window) {
+  new IntersectionObserver(es => { if (es[0].isIntersecting && !$("#more").hidden) showMore(); }, { rootMargin: "600px" }).observe($("#more"));
+}
+$("#dlgClose").onclick = () => $("#dlg").close();
+$("#dlg").addEventListener("click", e => { if (e.target === $("#dlg")) $("#dlg").close(); });
+
+/* ---------- Start ---------- */
+fetch(`data/site.json?t=${Date.now()}`)
+  .then(r => r.ok ? r.json() : Promise.reject())
+  .then(data => {
+    D = data;
+    if (!D.plays.s.length) throw new Error();
+    norm = D.songs.map(([a, t]) => fold(a + " " + t));
+    $("#fZender").innerHTML = `<option value="">Alle zenders</option>` + D.zenders.map(([, n], i) => `<option value="${i}">${esc(n)}</option>`).join("");
+    $("#fProg").innerHTML = `<option value="">Alle programma's</option>` +
+      D.programmas.map((p, i) => [p, i]).sort((a, b) => a[0].localeCompare(b[0], "nl")).map(([p, i]) => `<option value="${i}">${esc(p)}</option>`).join("");
+    vulPeriodes();
+    const P = D.plays;
+    $("#sub").textContent = `${nf.format(D.songs.length)} verschillende nummers, samen ${nf.format(P.s.length)} keer gedraaid tussen ${dag(P.t[0])} en ${dag(P.t[P.t.length - 1])}.`;
+    $("#foot").textContent = `Bron: de playlists op VRT MAX. Bijgewerkt op ${new Date(D.generated).toLocaleString("nl-BE", { timeZone: TZ, dateStyle: "long", timeStyle: "short" })}.`;
+    render();
+  })
+  .catch(() => {
+    $("#sub").textContent = "";
+    $("#status").textContent = "De playlists konden niet geladen worden. Controleer of de workflow VRT radio playlists al minstens één keer gelukt is, zodat data/site.json bestaat.";
+  });
+</script>
+</body>
+</html>
