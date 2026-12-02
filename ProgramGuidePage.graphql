@@ -1,0 +1,783 @@
+query ProgramGuidePage($pageId: ID!, $lazyItemCount: Int = 20, $after: ID, $before: ID, $includeActionItems: Boolean = false) {
+  page(id: $pageId) {
+    ... on IIdentifiable {
+      __typename
+      objectId
+    }
+    ... on ElectronicProgramGuidePage {
+      id
+      brand
+      brandLogos {
+        ...brandLogosFragment
+        __typename
+      }
+      current {
+        __typename
+        objectId
+        title
+        ... on StandaloneTile {
+          __typename
+          objectId
+          tile {
+            ...tileFragment
+            __typename
+          }
+        }
+      }
+      channelNavigation {
+        __typename
+        objectId
+        listId
+        tileContentType
+        displayType
+        items {
+          ... on ContentTile {
+            __typename
+            objectId
+            title
+            active
+            accessibilityTitle
+            brand
+            brandLogos {
+              ...brandLogosFragment
+              __typename
+            }
+            action {
+              ... on LinkAction {
+                __typename
+                link
+                linkTokens {
+                  __typename
+                  placeholder
+                  value
+                }
+                internalTarget
+              }
+              __typename
+            }
+          }
+          __typename
+        }
+      }
+      dateNavigation {
+        __typename
+        items {
+          active
+          label
+          action {
+            ... on LinkAction {
+              __typename
+              link
+              linkTokens {
+                __typename
+                placeholder
+                value
+              }
+              internalTarget
+            }
+            __typename
+          }
+          __typename
+        }
+      }
+      linkTemplate
+      previous {
+        __typename
+        ...paginatedTileListFragment
+      }
+      next {
+        __typename
+        ...paginatedTileListFragment
+      }
+      trackingData {
+        ...trackingDataFragment
+        __typename
+      }
+      __typename
+    }
+    ... on IPage {
+      title
+      permalink
+      seo {
+        ...seoFragment
+        __typename
+      }
+      socialSharing {
+        ...socialSharingFragment
+        __typename
+      }
+      ldjson
+      popUp: nudge {
+        ...popupFragment
+        __typename
+      }
+      toast: nudge {
+        ...toastFragment
+        __typename
+      }
+      __typename
+    }
+    ...errorFragment
+    __typename
+  }
+}
+fragment tileFragment on Tile {
+  ... on IIdentifiable {
+    __typename
+    objectId
+  }
+  ... on IComponent {
+    ...componentTrackingDataFragment
+    __typename
+  }
+  ... on ITile {
+    title
+    active
+    accessibilityTitle
+    componentId
+    tileType
+    action {
+      __typename
+      ... on LinkAction {
+        internalTarget
+        link
+        internalTarget
+        externalTarget
+        zone {
+          preferredZone
+          isExclusive
+          __typename
+        }
+        __typename
+      }
+    }
+    actionItems @include(if: $includeActionItems) {
+      ...actionItemFragment
+      __typename
+    }
+    image {
+      ...imageFragment
+      __typename
+    }
+    primaryMeta {
+      ...metaFragment
+      __typename
+    }
+    secondaryMeta {
+      ...metaFragment
+      __typename
+    }
+    indexMeta {
+      __typename
+      type
+      value
+    }
+    status {
+      accessibilityLabel
+      icon {
+        ...iconFragment
+        __typename
+      }
+      text {
+        small
+        default
+        __typename
+      }
+      __typename
+    }
+    labelMeta {
+      __typename
+      type
+      value
+    }
+    __typename
+  }
+  ... on ContentTile {
+    brand
+    brandLogos {
+      ...brandLogosFragment
+      __typename
+    }
+    __typename
+  }
+  ... on BannerTile {
+    backgroundColor
+    brand
+    compactLayout
+    description
+    actionItems {
+      ...actionItemFragment
+      __typename
+    }
+    preview {
+      __typename
+      video {
+        objectId
+        modes {
+          __typename
+          streamId
+        }
+        __typename
+      }
+    }
+    textTheme
+    titleArt {
+      objectId
+      templateUrl
+      __typename
+    }
+    __typename
+  }
+  ... on EpisodeTile {
+    description
+    chapterStart
+    progress {
+      completed
+      progressInSeconds
+      durationInSeconds
+      __typename
+    }
+    __typename
+  }
+  ... on PodcastEpisodeTile {
+    description
+    progress {
+      completed
+      progressInSeconds
+      durationInSeconds
+      __typename
+    }
+    __typename
+  }
+  ... on AudioLivestreamTile {
+    brand
+    brandsLogos {
+      brand
+      brandTitle
+      logos {
+        ...brandLogosFragment
+        __typename
+      }
+      __typename
+    }
+    description
+    actionItems {
+      ...actionItemFragment
+      __typename
+    }
+    progress {
+      durationInSeconds
+      progressInSeconds
+      __typename
+    }
+    tertiaryMeta {
+      ...metaFragment
+      __typename
+    }
+    __typename
+  }
+  ... on LivestreamTile {
+    description
+    progress {
+      durationInSeconds
+      progressInSeconds
+      __typename
+    }
+    __typename
+  }
+  ... on ButtonTile {
+    mode
+    icons {
+      ...iconFragment
+      __typename
+    }
+    __typename
+  }
+  ... on RadioEpisodeTile {
+    description
+    progress {
+      completed
+      progressInSeconds
+      durationInSeconds
+      __typename
+    }
+    __typename
+  }
+  ... on RadioFragmentTile {
+    progress {
+      completed
+      progressInSeconds
+      durationInSeconds
+      __typename
+    }
+    __typename
+  }
+  ... on SongTile {
+    startDate
+    formattedStartDate
+    endDate
+    description
+    __typename
+  }
+  ... on TopicTile {
+    brandsLogos {
+      brand
+      brandTitle
+      logos {
+        ...brandLogosFragment
+        __typename
+      }
+      badge {
+        ...imageFragment
+        __typename
+      }
+      __typename
+    }
+    buttons {
+      ...actionItemFragment
+      __typename
+    }
+    description
+    __typename
+  }
+  __typename
+}
+fragment actionItemFragment on ActionItem {
+  __typename
+  objectId
+  accessibilityLabel
+  active
+  mode
+  title
+  themeOverride
+  action {
+    ...actionFragment
+    __typename
+  }
+  icons {
+    ...iconFragment
+    __typename
+  }
+}
+fragment actionFragment on Action {
+  __typename
+  ... on FavoriteAction {
+    id
+    favorite
+    title
+    __typename
+  }
+  ... on ListDeleteAction {
+    listName
+    id
+    listId
+    title
+    __typename
+  }
+  ... on ListTileDeletedAction {
+    listName
+    id
+    listId
+    __typename
+  }
+  ... on LinkAction {
+    link
+    internalTarget
+    externalTarget
+    page {
+      __typename
+      ... on ProfilePage {
+        flow
+        __typename
+      }
+    }
+    passUserIdentity
+    zone {
+      preferredZone
+      isExclusive
+      __typename
+    }
+    linkTokens {
+      __typename
+      placeholder
+      value
+    }
+    __typename
+  }
+  ... on ShareAction {
+    title
+    url
+    __typename
+  }
+  ... on SwitchTabAction {
+    referencedTabId
+    link
+    __typename
+  }
+  ... on FinishAction {
+    id
+    __typename
+  }
+  ... on SubscribeToNewsletterAction {
+    id
+    __typename
+  }
+}
+fragment iconFragment on Icon {
+  __typename
+  accessibilityLabel
+  position
+  type
+  ... on DesignSystemIcon {
+    value {
+      __typename
+      color
+      name
+    }
+    activeValue {
+      __typename
+      color
+      name
+    }
+    __typename
+  }
+  ... on ImageIcon {
+    value {
+      __typename
+      srcSet {
+        src
+        format
+        __typename
+      }
+    }
+    activeValue {
+      __typename
+      srcSet {
+        src
+        format
+        __typename
+      }
+    }
+    __typename
+  }
+}
+fragment brandLogosFragment on Logo {
+  colorOnColor
+  height
+  mono
+  primary
+  type
+  width
+  __typename
+}
+fragment componentTrackingDataFragment on IComponent {
+  trackingData {
+    data
+    perTrigger {
+      trigger
+      data
+      template {
+        id
+        __typename
+      }
+      __typename
+    }
+    __typename
+  }
+  __typename
+}
+fragment imageFragment on Image {
+  __typename
+  objectId
+  alt
+  focusPoint {
+    x
+    y
+    __typename
+  }
+  templateUrl
+}
+fragment metaFragment on MetaDataItem {
+  __typename
+  type
+  value
+  shortValue
+  longValue
+  icons {
+    ...iconFragment
+    __typename
+  }
+}
+fragment paginatedTileListFragment on PaginatedTileList {
+  __typename
+  objectId
+  listId
+  action {
+    ... on LinkAction {
+      __typename
+      externalTarget
+      link
+    }
+    ... on SwitchTabAction {
+      __typename
+      link
+      referencedTabId
+    }
+    __typename
+  }
+  banner {
+    actionItems {
+      ...actionItemFragment
+      __typename
+    }
+    backgroundColor
+    compactLayout
+    description
+    labelMeta {
+      __typename
+      type
+      value
+    }
+    image {
+      ...imageFragment
+      __typename
+    }
+    titleArt {
+      ...imageFragment
+      __typename
+    }
+    textTheme
+    title
+    ... on IComponent {
+      ...componentTrackingDataFragment
+      __typename
+    }
+    __typename
+  }
+  bannerSize
+  displayType
+  maxAge
+  tileVariant
+  paginatedItems(first: $lazyItemCount, after: $after, before: $before) {
+    __typename
+    edges {
+      __typename
+      cursor
+      node {
+        __typename
+        ...tileFragment
+        ... on ComponentTile {
+          component {
+            ... on Spotlight {
+              __typename
+              objectId
+              title
+              spotlight {
+                ...tileFragment
+                __typename
+              }
+              actionItems {
+                ...actionItemFragment
+                __typename
+              }
+              extra {
+                ... on PaginatedTileList {
+                  ...basicPaginatedTileListFragment
+                  __typename
+                }
+                ... on SpotlightNudge {
+                  __typename
+                  nudgeObjectId: objectId
+                  nudgeTitle: title
+                  nudgeDescription: description
+                  button {
+                    ...actionItemFragment
+                    __typename
+                  }
+                  nudgeTrackingData: trackingData {
+                    ...trackingDataFragment
+                    __typename
+                  }
+                }
+                __typename
+              }
+              brand
+              trackingData {
+                ...trackingDataFragment
+                __typename
+              }
+            }
+            __typename
+          }
+          __typename
+        }
+      }
+    }
+    pageInfo {
+      __typename
+      endCursor
+      hasNextPage
+      hasPreviousPage
+      startCursor
+    }
+  }
+  tileContentType
+  title
+  description
+  ... on IComponent {
+    ...componentTrackingDataFragment
+    __typename
+  }
+}
+fragment basicPaginatedTileListFragment on PaginatedTileList {
+  __typename
+  objectId
+  listId
+  bannerSize
+  description
+  displayType
+  maxAge
+  tileVariant
+  tileContentType
+  title
+  paginatedItems(first: $lazyItemCount, after: $after, before: $before) {
+    __typename
+    edges {
+      __typename
+      cursor
+      node {
+        __typename
+        ...tileFragment
+      }
+    }
+    pageInfo {
+      __typename
+      endCursor
+      hasNextPage
+      hasPreviousPage
+      startCursor
+    }
+  }
+  ... on IComponent {
+    ...componentTrackingDataFragment
+    __typename
+  }
+}
+fragment trackingDataFragment on PageTrackingData {
+  data
+  perTrigger {
+    trigger
+    data
+    template {
+      id
+      __typename
+    }
+    __typename
+  }
+  __typename
+}
+fragment seoFragment on SeoProperties {
+  __typename
+  title
+  description
+}
+fragment socialSharingFragment on SocialSharingProperties {
+  __typename
+  title
+  description
+  image {
+    __typename
+    objectId
+    templateUrl
+  }
+}
+fragment errorFragment on ErrorPage {
+  errorComponents: components {
+    ...noContentFragment
+    __typename
+  }
+  trackingData {
+    ...trackingDataFragment
+    __typename
+  }
+  __typename
+}
+fragment noContentFragment on NoContent {
+  __typename
+  objectId
+  title
+  text
+  backgroundImage {
+    ...imageFragment
+    __typename
+  }
+  mainImage {
+    ...imageFragment
+    __typename
+  }
+  noContentType
+  actionItems {
+    ...actionItemFragment
+    __typename
+  }
+  variant
+  isResponsive
+}
+fragment popupFragment on PopUp {
+  __typename
+  brand
+  brandsLogos {
+    ...brandLogo
+    __typename
+  }
+  buttons {
+    ...actionItemFragment
+    __typename
+  }
+  description
+  image {
+    ...imageFragment
+    __typename
+  }
+  objectId
+  size
+  status {
+    text {
+      default
+      small
+      __typename
+    }
+    icon {
+      ...iconFragment
+      __typename
+    }
+    __typename
+  }
+  title
+  videoStreamId
+  trackingData {
+    ...trackingDataFragment
+    __typename
+  }
+}
+fragment brandLogo on BrandLogo {
+  brand
+  brandTitle
+  logos {
+    type
+    primary
+    colorOnColor
+    __typename
+  }
+  __typename
+}
+fragment toastFragment on Toast {
+  __typename
+  description
+  image {
+    ...imageFragment
+    __typename
+  }
+  objectId
+  title
+}
