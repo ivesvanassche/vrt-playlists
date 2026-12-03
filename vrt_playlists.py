@@ -167,16 +167,19 @@ def nummers(link: str) -> list[dict]:
 # ---------- Opslaan ----------
 
 # Labels die de VRT soms aan een artiest of titel toevoegt, maar die niet bij het nummer horen.
-# Ze vallen weg als ze vooraan, achteraan of tussen haakjes staan (hoofdletters maken niet uit).
+# Ze vallen weg als ze vooraan staan ("Big Hit - Go Easy", "Hottip Groep A"), tussen haakjes staan
+# ("Titel (Hottip)"), of achteraan na een scheidingsteken ("Titel - Tip van de week").
 # Voeg hier gerust labels toe; gebruik volledige termen, geen losse woorden als "tip" of "week".
 LABELS = [
-    "voxtip", "hottip", "hot tip", "tip van de week", "plaat van de week", "hit van de week",
+    "voxtip", "hottip", "hot tip", "big hit", "tip van de week", "plaat van de week", "hit van de week",
     "album van de week", "cd van de week", "ontdekking van de week",
 ]
 _LABEL = "|".join(re.escape(l).replace(r"\ ", r"\s+") for l in sorted(LABELS, key=len, reverse=True))
 _LABEL_HAAKJES = re.compile(rf"\s*[(\[]\s*(?:{_LABEL})\s*[)\]]\s*", re.I)
-_LABEL_VOOR = re.compile(rf"^\s*(?:{_LABEL})\b\s*[:\-–|]?\s*", re.I)
-_LABEL_ACHTER = re.compile(rf"\s*[:\-–|]?\s*\b(?:{_LABEL})\s*$", re.I)
+# Vooraan: met een scheidingsteken ("Big Hit - Go Easy"); deze merknamen ook zonder ("Hottip Groep A")
+ZONDER_SCHEIDINGSTEKEN = ["voxtip", "hottip"]
+_LABEL_VOOR = re.compile(rf"^\s*(?:(?:{_LABEL})\s*[:\-–|]\s*|(?:{'|'.join(ZONDER_SCHEIDINGSTEKEN)})\b\s*[:\-–|]?\s*)", re.I)
+_LABEL_ACHTER = re.compile(rf"\s*[:\-–|]\s*\b(?:{_LABEL})\s*$", re.I)
 
 
 def schone_tekst(tekst: str) -> str:
