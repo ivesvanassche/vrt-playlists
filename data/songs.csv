@@ -1,6 +1,7 @@
 keer,artiest,titel,eerste,laatste,zenders
 38,Ashe,Stop The Wedding,2026-11-25 11:26,2026-12-03 17:48,"mnm,radio2-vlaams-brabant,studio-brussel"
 37,Sombr,My Body Isn't Ready,2026-11-25 14:28,2026-12-03 16:35,"mnm,radio2-vlaams-brabant,studio-brussel"
+37,Dua Lipa,Go Easy,2026-11-25 09:33,2026-12-03 11:26,"mnm,radio2-vlaams-brabant,studio-brussel"
 36,Stella Lefty,Boston,2026-11-25 16:06,2026-12-03 17:12,"mnm,radio2-vlaams-brabant"
 35,Aaron Blommaert,Hoe Is Het Zover Kunnen Komen?,2026-11-25 10:09,2026-12-03 18:19,"mnm,radio-bene,radio2-vlaams-brabant"
 35,Sienna Spiro,Great Expectation,2026-11-25 21:14,2026-12-03 17:10,"mnm,radio2-vlaams-brabant,studio-brussel"
@@ -15,12 +16,11 @@ keer,artiest,titel,eerste,laatste,zenders
 23,Katseye,Animal,2026-11-26 08:05,2026-12-03 13:07,"mnm,radio2-vlaams-brabant"
 23,Justė Feat. Sam Harper,Just A Little,2026-11-25 10:25,2026-12-03 12:55,mnm
 22,Adéla,Ain't In La,2026-11-26 06:09,2026-12-03 18:29,"mnm,studio-brussel"
-22,Justice Feat. Tame Impala & Sza,Big Hit - Flower In A Hurricane,2026-11-30 08:32,2026-12-03 16:29,mnm
+22,Justice Feat. Tame Impala & Sza,Flower In A Hurricane,2026-11-30 08:32,2026-12-03 16:29,mnm
 22,Taylor Swift,Patient Zero,2026-11-25 10:31,2026-12-03 16:20,"mnm,radio2-vlaams-brabant"
 22,Cameron Whitcomb,Kingdom Of Fear,2026-11-26 12:43,2026-12-03 13:24,"mnm,radio2-vlaams-brabant"
 21,Alex Warren,Emerald Eyes,2026-11-25 11:05,2026-12-03 11:43,"mnm,radio2-vlaams-brabant"
 21,Metejoor,Pas Als Het Over Is,2026-11-26 18:35,2026-12-03 11:20,"mnm,radio-bene,radio2-vlaams-brabant"
-21,Dua Lipa,Big Hit - Go Easy,2026-11-25 09:33,2026-11-30 05:32,mnm
 20,"Justice Feat Tame Impala, Sza & King Gizzard & The Lizard Wizard",Flower In A Hurricane,2026-11-25 09:53,2026-12-03 18:23,"mnm,radio1,studio-brussel"
 20,Suzan & Freek,Pijnstiller,2026-11-25 21:49,2026-12-03 17:43,"mnm,radio-bene,radio2-vlaams-brabant"
 20,Temper City,Self Aware,2026-11-25 17:53,2026-12-03 16:49,mnm
@@ -40,7 +40,6 @@ keer,artiest,titel,eerste,laatste,zenders
 17,Bas Serra,Calm Before The Storm,2026-11-25 19:14,2026-12-03 09:28,"mnm,radio2-vlaams-brabant"
 16,Jelly Roll,I'm Good,2026-11-26 09:50,2026-12-03 15:51,"mnm,radio2-vlaams-brabant"
 16,Berre,Loving Each Other,2026-11-26 10:54,2026-12-03 13:54,"mnm,radio-bene,radio2-vlaams-brabant"
-16,Dua Lipa,Go Easy,2026-11-26 08:13,2026-12-03 11:26,"mnm,radio2-vlaams-brabant,studio-brussel"
 15,Bazart,Ooit Komt Er Een Dag,2026-11-26 06:24,2026-12-03 15:19,"mnm,radio2-vlaams-brabant"
 15,Line De Dauw,Schaduw Van Jezelf,2026-11-26 12:14,2026-12-03 14:09,"mnm,radio2-vlaams-brabant"
 15,Harry Styles,Coming Up Roses,2026-11-25 11:49,2026-12-03 11:48,"mnm,radio1,radio2-vlaams-brabant"
@@ -1840,11 +1839,35 @@ keer,artiest,titel,eerste,laatste,zenders
 2,Richard Strauss | Uitvoerder: Alena Baeva (viool) Deutsche Kammerphilharmonie Bremen O.l.v. Paavo Järvi,Concerto In D Voor Viool En Orkest Op.8: 3.finale: Rondo (presto),2026-11-25 19:16,2026-11-26 06:31,klara
 2,Pommelien Thijs,Ongewoon (live),2026-11-25 18:46,2026-11-25 18:47,mnm
 2,Dermot Kennedy,Power Over Me,2026-11-25 15:44,2026-11-25 15:47,radio2-vlaams-brabant
+1,Benjamin Britten | Uitvoerder: Lore Binon (sopraan) Boho Strings O.l.v. David Ramael,Les Illuminations Op. 18,2026-12-03 20:00,2026-12-03 20:00,klara
+1,"Johann Sebastian Bach/arr. Yo-yo Ma, Chris Thile, Edgar Meyer | Uitvoerder: Yo-yo Ma (cello) Chris Thile (mandoline) Edgar Meyer (contrabas)",Sonate In G Bwv1029: 1.vivace (arr.),2026-12-03 19:55,2026-12-03 19:55,klara
+1,John Coprario | Uitvoerder: Lucile Richardot (mezzosopraan) Ensemble Correspondances O.l.v. Sébastien Daucé,"The Masque Of Squires: Go, Happy Man",2026-12-03 19:52,2026-12-03 19:52,klara
+1,John Banister | Uitvoerder: Lucile Richardot (mezzosopraan) Ensemble Correspondances O.l.v. Sébastien Daucé,Give Me My Lute,2026-12-03 19:50,2026-12-03 19:50,klara
+1,Carl Friedrich Abel | Uitvoerder: André Lislevand (gamba) Jadran Duncumb (luit) Emil Duncumb (pianoforte),Sonate In A Voor Viola Da Gamba En B.c.: 2. Adagio,2026-12-03 19:46,2026-12-03 19:46,klara
+1,Carl Friedrich Abel | Uitvoerder: André Lislevand (gamba) Jadran Duncumb (luit) Emil Duncumb (pianoforte),Sonate In A Voor Viola Da Gamba B.c.: 1. Allegro,2026-12-03 19:42,2026-12-03 19:42,klara
+1,Kurt Weill | Uitvoerder: Florian Noack (piano),Suite Uit Kleine Dreigroschenmusik,2026-12-03 19:35,2026-12-03 19:35,klara
+1,Andy Razaf/fats Waller | Uitvoerder: Fats Waller (zang/piano) John Bugs Hamilton (bugel) Cedric Wallace (contrabas) Slick Jones (drums),Ain't Misbehavin',2026-12-03 19:31,2026-12-03 19:31,klara
+1,Harry Woods | Uitvoerder: J.j. Johnson (trombone) Kai Winding (trombone) Bill Evans (piano) Tommy Williams (contrabas) Art Taylor (drums),Side By Side,2026-12-03 19:27,2026-12-03 19:27,klara
+1,Bill Evans | Uitvoerder: Eddie Gomez (contrabas) Kronos Quartet,Very Early,2026-12-03 19:23,2026-12-03 19:23,klara
+1,Trad. Groot-brittannië | Uitvoerder: Natalie Merchant (zang) Kronos Quartet,The Butcher's Boy,2026-12-03 19:19,2026-12-03 19:19,klara
+1,Phil Cunningham | Uitvoerder: Nicola Benedetti (viool) Phil Cunningham (accordeon) O.l.v. Rory Macdonald,Aberlady,2026-12-03 19:15,2026-12-03 19:15,klara
+1,Ludwig Van Beethoven | Uitvoerder: David Bismuth (piano) Trio Goldberg,Pianokwartet Nr.1 In Es Woo36: 2.allegro Con Spirito,2026-12-03 19:09,2026-12-03 19:09,klara
+1,Ruth Gipps | Uitvoerder: Bbc Philharmonic Orchestra O.l.v. Rumon Gamba,Symfonie Nr.1 Op.22: 3.allegro,2026-12-03 19:03,2026-12-03 19:03,klara
+1,George Gershwin | Uitvoerder: Anima Eterna Brugge O.l.v. Jos Van Immerseel,Catfish Row - Symphonic Suite: 2.porgy Sings,2026-12-03 18:56,2026-12-03 18:56,klara
 1,Wilkinson & Justhooks,Out Of Control,2026-12-03 18:54,2026-12-03 18:54,studio-brussel
+1,Xavier Cugat/stanley Adams | Uitvoerder: Ludwig Orchestra,My Shawl,2026-12-03 18:51,2026-12-03 18:51,klara
+1,Serge Gainsbourg | Uitvoerder: Serge Gainsbourg (zang) Alain Goraguer Et Son Orchestre,Les Amours Perdues,2026-12-03 18:48,2026-12-03 18:48,klara
 1,"Michael Bibi, Kettama & Wu-tang Clan",Mystery Of Raw,2026-12-03 18:47,2026-12-03 18:47,studio-brussel
+1,Tuur Florizoone | Uitvoerder: Tricycle,"Pas Ce Soir, Je Suis Crevé",2026-12-03 18:43,2026-12-03 18:43,klara
 1,Mark Ronson Feat Lykke Li,Late Night Feelings,2026-12-03 18:40,2026-12-03 18:40,studio-brussel
 1,Avril Lavigne,Sk8er Boi,2026-12-03 18:39,2026-12-03 18:39,mnm
+1,Peter Verhelst | Uitvoerder: Lieselot De Wilde (zang) Bel Ayre,Abballo,2026-12-03 18:37,2026-12-03 18:37,klara
+1,Claudio Monteverdi | Uitvoerder: Massimo Altieri (tenor) Inalto O.l.v. Lambert Colson,Mariavespers: 3.nigra Sum,2026-12-03 18:33,2026-12-03 18:33,klara
 1,Morgan Seatree Feat Florence + The Machine,Say My Name (remix),2026-12-03 18:30,2026-12-03 18:30,studio-brussel
+1,Joseph Bodin De Boismortier | Uitvoerder: Gabrielle Rubio (traverso) Lukas Schneider (viola Da Gamba) Thibaut Roussel (theorbe/barokgitaar) Cécile Chartrain (klavecimbel),Sonate In A Op.19 Nr.6,2026-12-03 18:24,2026-12-03 18:24,klara
+1,Francis Poulenc | Uitvoerder: Edgar Moreau (cello) David Kadouch (piano),Souvenirs Voor Cello En Piano,2026-12-03 18:20,2026-12-03 18:20,klara
+1,Henry Creamer/turner Layton | Uitvoerder: Harry Connick Jr.,After You've Gone,2026-12-03 18:14,2026-12-03 18:14,klara
+1,Jimmy Mchugh/dorothy Fields | Uitvoerder: Louis Armstrong (zang/trompet) Sy Oliver & His Orchestra,On The Sunny Side Of The Street,2026-12-03 18:08,2026-12-03 18:08,klara
 1,Diplo,On My Mind,2026-12-03 18:04,2026-12-03 18:04,studio-brussel
 1,The Jacquelines & Vrt Bigband,Tico-tico,2026-12-03 17:57,2026-12-03 17:57,radio-bene
 1,Percy Mayfield | Uitvoerder: Stéphane Grappelli (viool) Toots Thielemans (harmonika/gitaar/gefluit),Hit The Road Jack,2026-12-03 17:54,2026-12-03 17:54,klara
