@@ -266,11 +266,25 @@ const KEY = "gedraaid-v1";
 let store = laadStore();
 function laadStore() {
   let s; try { s = JSON.parse(localStorage.getItem(KEY)); } catch {}
-  return { pl: (s && s.pl) || {} };
+  return { pl: migreerPl((s && s.pl) || {}) };
 }
 function bewaarStore() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} }
 // Vinkje per nummer en per zender. Sleutel op artiest + titel, zodat het blijft kloppen als de data groeit.
-const plKey = (s, z) => fold(D.songs[s][0]).trim() + "\t" + fold(D.songs[s][1]).trim() + "\t" + D.zenders[z][0];
+// Zelfde vergelijking als het script: zonder hoofdletters, accenten en leestekens
+function vergelijkbaar(x) {
+  return String(x || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/['’‘`´]/g, "").replace(/[^\p{L}\p{N}\s]|_/gu, " ").replace(/\s+/g, " ").trim();
+}
+// Vinkjes van vóór deze vergelijking omzetten naar de nieuwe sleutel
+function migreerPl(pl) {
+  const uit = {};
+  for (const k of Object.keys(pl)) {
+    const d = k.split("\t");
+    uit[d.length === 3 ? vergelijkbaar(d[0]) + "\t" + vergelijkbaar(d[1]) + "\t" + d[2] : k] = 1;
+  }
+  return uit;
+}
+const plKey = (s, z) => vergelijkbaar(D.songs[s][0]) + "\t" + vergelijkbaar(D.songs[s][1]) + "\t" + D.zenders[z][0];
 const inPl = (s, z) => !!store.pl[plKey(s, z)];
 function zetPl(s, z, aan) {
   const k = plKey(s, z);
@@ -340,8 +354,8 @@ async function sync(samenvoegen = false) {
   try {
     for (let poging = 0; poging < 3; poging++) {
       const remote = await haalRemote();
-      const nieuw = { ...remote.pl };
-      if (samenvoegen) Object.assign(nieuw, store.pl);
+      // versie in de repo (oude sleutels omgezet), plus bij het koppelen alles uit deze browser, plus je klikken
+      const nieuw = migreerPl({ ...remote.pl, ...(samenvoegen ? store.pl : {}) });
       for (const [k, v] of ops) { if (v) nieuw[k] = 1; else delete nieuw[k]; }
       const veranderd = JSON.stringify(Object.keys(nieuw).sort()) !== JSON.stringify(Object.keys(remote.pl).sort());
       if (veranderd) {

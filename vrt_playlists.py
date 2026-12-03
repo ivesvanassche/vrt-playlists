@@ -20,6 +20,7 @@ import base64
 import csv
 import datetime
 import json
+import unicodedata
 import re
 import sys
 import time
@@ -165,12 +166,29 @@ def nummers(link: str) -> list[dict]:
 
 # ---------- Opslaan ----------
 
-VOXTIP = re.compile(r"\s*[(\[]\s*voxtip\s*[)\]]\s*", re.I)
+# Labels die de VRT soms aan een artiest of titel toevoegt, maar die niet bij het nummer horen.
+# Ze vallen weg als ze vooraan, achteraan of tussen haakjes staan (hoofdletters maken niet uit).
+# Voeg hier gerust labels toe; gebruik volledige termen, geen losse woorden als "tip" of "week".
+LABELS = [
+    "voxtip", "hottip", "hot tip", "tip van de week", "plaat van de week", "hit van de week",
+    "album van de week", "cd van de week", "ontdekking van de week",
+]
+_LABEL = "|".join(re.escape(l).replace(r"\ ", r"\s+") for l in sorted(LABELS, key=len, reverse=True))
+_LABEL_HAAKJES = re.compile(rf"\s*[(\[]\s*(?:{_LABEL})\s*[)\]]\s*", re.I)
+_LABEL_VOOR = re.compile(rf"^\s*(?:{_LABEL})\b\s*[:\-–|]?\s*", re.I)
+_LABEL_ACHTER = re.compile(rf"\s*[:\-–|]?\s*\b(?:{_LABEL})\s*$", re.I)
 
 
-def schone_titel(titel: str) -> str:
-    """Haalt "(voxtip)" uit de titel: dat is een aanrader-label, geen deel van de titel."""
-    return re.sub(r"\s+", " ", VOXTIP.sub(" ", titel or "")).strip()
+def schone_tekst(tekst: str) -> str:
+    """Haalt labels als "(voxtip)" of "Hottip" uit een artiest of titel."""
+    t = _LABEL_HAAKJES.sub(" ", tekst or "")
+    for _ in range(2):
+        t = _LABEL_VOOR.sub("", t)
+        t = _LABEL_ACHTER.sub("", t)
+    return re.sub(r"\s+", " ", t).strip(" -–|:")
+
+
+schone_titel = schone_tekst   # oude naam
 
 
 def laad_plays() -> list[dict]:
@@ -179,7 +197,8 @@ def laad_plays() -> list[dict]:
     with PLAYS.open(newline="", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
     for r in rows:   # ook oudere rijen opschonen
-        r["titel"] = schone_titel(r["titel"])
+        r["artiest"] = schone_tekst(r["artiest"])
+        r["titel"] = schone_tekst(r["titel"])
     return rows
 
 
@@ -201,10 +220,19 @@ def lokaal(iso: str, fmt: str) -> str:
 
 # ---------- Verwerking: tellen per nummer ----------
 
+def vergelijkbaar(x: str) -> str:
+    """Tekst om nummers te vergelijken: zonder hoofdletters, accenten en leestekens.
+    "Hoe Is Het Zover Kunnen Komen?" en "hoe is het zover kunnen komen" worden gelijk."""
+    x = unicodedata.normalize("NFKD", x or "")
+    x = "".join(c for c in x if not unicodedata.combining(c)).casefold()
+    x = re.sub(r"['’‘`´]", "", x)            # don't = dont
+    x = re.sub(r"[^\w\s]|_", " ", x)         # overige leestekens worden een spatie
+    return re.sub(r"\s+", " ", x).strip()
+
+
 def sleutel(artiest: str, titel: str) -> str:
-    """Zelfde nummer herkennen, ook als hoofdletters of spaties verschillen."""
-    norm = lambda x: re.sub(r"\s+", " ", x).strip().casefold()
-    return norm(artiest) + "\t" + norm(titel)
+    """Zelfde nummer herkennen, ook als hoofdletters, accenten, leestekens of labels verschillen."""
+    return vergelijkbaar(schone_tekst(artiest)) + "\t" + vergelijkbaar(schone_tekst(titel))
 
 
 def verwerk(plays: list[dict]) -> None:
@@ -292,7 +320,7 @@ def main() -> int:
             for a in afl:
                 time.sleep(PAUZE)
                 for t in nummers(a["link"]):
-                    artiest = (t.get("description") or "").strip()
+                    artiest = schone_tekst(t.get("description") or "")
                     titel = schone_titel(t.get("title") or "")
                     start = t.get("startDate") or ""
                     if not artiest or not titel or not start:

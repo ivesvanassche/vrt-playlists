@@ -44,3 +44,10 @@ Eenmalig nodig: een eigen Spotify-app (Spotify Premium vereist) op developer.spo
 met als Redirect URI `https://ivesvanassche.github.io/vrt-playlists/`, gekozen API "Web API", en je
 eigen Spotify-account toegevoegd bij User Management. De Client ID van die app vul je één keer in op de site.
 Gevonden nummers worden in je browser onthouden, zodat een volgende playlist sneller gaat.
+
+## Hetzelfde nummer, andere schrijfwijze
+
+Nummers worden samengevoegd als ze enkel verschillen in hoofdletters, accenten of leestekens
+("Stop The Wedding!" = "Stop The Wedding", "Beyoncé" = "Beyonce", "Feat." = "Feat"), of in een label
+zoals "(voxtip)" of "Hottip". De lijst met labels staat bovenaan `vrt_playlists.py` (`LABELS`).
+Live-versies en remixes blijven aparte nummers.
