@@ -166,6 +166,9 @@ class Genres:
                 gezien.add(k)
                 if nodig(k):
                     uniek.append((k, artiest, titel, soort))
+        te_doen = min(len(uniek), max_nieuw) if max_nieuw else len(uniek)
+        print(f"Genres opzoeken bij Deezer: {len(uniek)} titels zonder genre, deze keer {te_doen}"
+              f" (ongeveer {max(1, round(te_doen * 0.4 / 60))} minuten)…", flush=True)
         gedaan = 0
         for k, artiest, titel, soort in uniek:
             if max_nieuw and gedaan >= max_nieuw:
@@ -179,6 +182,8 @@ class Genres:
                 return gedaan
             self.titels[k] = {"g": g, "d": vandaag.isoformat()}
             gedaan += 1
+            if gedaan == 25:
+                print(f"  genres: de eerste 25 titels zijn gelukt, Deezer werkt.", flush=True)
             if gedaan % bewaar_elke == 0:
                 self.bewaar()
                 print(f"  genres: {gedaan} van {len(uniek)} titels opgezocht…", flush=True)
