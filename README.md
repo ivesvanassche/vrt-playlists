@@ -11,6 +11,7 @@ door dagelijks op te halen groeit hier een volledig archief.
 - `data/plays.csv`: elk gedraaid nummer (zender, datum, uur, programma, artiest, titel).
 - `data/songs.csv`: per nummer hoeveel keer het gedraaid is, eerste en laatste keer.
 - `data/site.json`: compacte versie voor de website.
+- `data/genres.json`: genres per titel (van Deezer).
 - `index.html`: de website (GitHub Pages).
 - `mijn/playlist.json`: je playlist-vinkjes (aangemaakt door de site zodra je een sleutel koppelt).
 - `data/done.json`: welke dagen al volledig opgehaald zijn.
@@ -19,7 +20,9 @@ door dagelijks op te halen groeit hier een volledig archief.
 ## Zenders
 
 Standaard worden alle VRT-zenders opgehaald: Radio 1, Studio Brussel, MNM, Radio 2, Klara,
-De Tijdloze en Radio Bene. Een zender uitzetten: zet bovenaan `vrt_playlists.py` `"actief": False`.
+De Tijdloze en Radio Bene. Bovenaan `vrt_playlists.py` staat per zender:
+- `"actief"`: ophalen en bewaren in `plays.csv` en `songs.csv`.
+- `"op_site"`: tonen op de website. Klara staat op `False`: wel bewaard, niet getoond.
 
 ## Website
 
@@ -48,6 +51,13 @@ Gevonden nummers worden in je browser onthouden, zodat een volgende playlist sne
 ## Hetzelfde nummer, andere schrijfwijze
 
 Nummers worden samengevoegd als ze enkel verschillen in hoofdletters, accenten of leestekens
-("Stop The Wedding!" = "Stop The Wedding", "Beyoncé" = "Beyonce", "Feat." = "Feat"), of in een label
-zoals "(voxtip)" of "Hottip". De lijst met labels staat bovenaan `vrt_playlists.py` (`LABELS`).
+("Stop The Wedding!" = "Stop The Wedding", "Beyoncé" = "Beyonce"), in de vermelde gastartiesten
+("Justice Feat. Tame Impala & Sza" = "Justice"), of in een label zoals "(voxtip)", "Hottip" of "Big Hit -". De lijst met labels staat bovenaan `vrt_playlists.py` (`LABELS`).
 Live-versies en remixes blijven aparte nummers.
+
+## Genres
+
+`genres.py` zoekt genres op bij Deezer (gratis, geen sleutel nodig). Deezer kent genres per album;
+een nummer krijgt de genres van het album waarop het staat. Alles wordt onthouden in `data/genres.json`,
+zodat elke titel maar één keer opgezocht wordt. Per run worden maximaal 1500 nieuwe titels opgezocht,
+de recentste eerst; de rest volgt in de volgende runs.

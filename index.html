@@ -106,6 +106,8 @@ ol.list { list-style: none; margin: 0; padding: 0; }
 .row:nth-child(-n+3) .meter i { background: var(--onair); }
 .name { font-weight: 700; font-size: 1.05rem; }
 .by { color: var(--muted); }
+.genre { color: var(--muted); font-size: .8rem; margin-left: .5rem; letter-spacing: .01em; }
+.genre::before { content: "· "; }
 .pl { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .35rem; }
 .pl button {
   font: 600 .78rem/1 "Instrument Sans", sans-serif; color: var(--muted); cursor: pointer;
@@ -211,6 +213,7 @@ footer #foot { flex-basis: 100%; }
     <div class="filters">
       <label>Zender <select id="fZender"><option value="">Alle zenders</option></select></label>
       <label>Programma <select id="fProg"><option value="">Alle programma's</option></select></label>
+      <label>Genre <select id="fGenre"><option value="">Alle genres</option></select></label>
       <label>Mijn playlist
         <select id="fPl">
           <option value="">Alles</option>
@@ -261,7 +264,7 @@ footer #foot { flex-basis: 100%; }
 <script>
 const PAGE = 100;
 const TZ = "Europe/Brussels";
-const state = { view: "songs", q: "", zender: "", prog: "", periode: "30", van: "", tot: "", pl: "" };
+const state = { view: "songs", q: "", zender: "", prog: "", periode: "30", van: "", tot: "", pl: "", genre: "" };
 const KEY = "gedraaid-v1";
 let store = laadStore();
 function laadStore() {
@@ -275,16 +278,18 @@ function vergelijkbaar(x) {
   return String(x || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
     .replace(/['’‘`´]/g, "").replace(/[^\p{L}\p{N}\s]|_/gu, " ").replace(/\s+/g, " ").trim();
 }
+// Zonder gastartiesten, zoals het script: "Justice Feat. Tame Impala & Sza" -> "Justice"
+function hoofdartiest(a) { return String(a || "").replace(/\s+(?:feat\.?|ft\.?|featuring|with)\s+.*$/i, "").trim(); }
 // Vinkjes van vóór deze vergelijking omzetten naar de nieuwe sleutel
 function migreerPl(pl) {
   const uit = {};
   for (const k of Object.keys(pl)) {
     const d = k.split("\t");
-    uit[d.length === 3 ? vergelijkbaar(d[0]) + "\t" + vergelijkbaar(d[1]) + "\t" + d[2] : k] = 1;
+    uit[d.length === 3 ? vergelijkbaar(hoofdartiest(d[0])) + "\t" + vergelijkbaar(d[1]) + "\t" + d[2] : k] = 1;
   }
   return uit;
 }
-const plKey = (s, z) => vergelijkbaar(D.songs[s][0]) + "\t" + vergelijkbaar(D.songs[s][1]) + "\t" + D.zenders[z][0];
+const plKey = (s, z) => vergelijkbaar(hoofdartiest(D.songs[s][0])) + "\t" + vergelijkbaar(D.songs[s][1]) + "\t" + D.zenders[z][0];
 const inPl = (s, z) => !!store.pl[plKey(s, z)];
 function zetPl(s, z, aan) {
   const k = plKey(s, z);
@@ -444,7 +449,8 @@ function gefilterd() {
   const z = state.zender === "" ? -1 : +state.zender;
   const pr = state.prog === "" ? -1 : +state.prog;
   const q = fold(state.q.trim());
-  const songOk = q ? D.songs.map((_, i) => norm[i].includes(q)) : null;
+  const g = state.genre === "" ? -1 : +state.genre;
+  const songOk = q || g >= 0 ? D.songs.map((x, i) => (!q || norm[i].includes(q)) && (g < 0 || (x[2] || []).includes(g))) : null;
   const idx = [];
   for (let i = 0; i < P.s.length; i++) {
     const t = P.t[i];
@@ -473,7 +479,7 @@ function plKnoppen(s, zenders, extra = "") {
 function render() {
   const P = D.plays, idx = gefilterd();
   $("#vanWrap").hidden = $("#totWrap").hidden = state.periode !== "custom";
-  $("#fReset").hidden = !(state.q || state.zender || state.prog || state.pl || state.periode !== "30");
+  $("#fReset").hidden = !(state.q || state.zender || state.prog || state.pl || state.genre || state.periode !== "30");
   $("#fPl").parentElement.hidden = state.view !== "songs";
 
   let rows;
@@ -530,7 +536,7 @@ function rowHtml(r, i) {
     return `<li class="row" data-song="${r.s}" data-row="${r.s}">
       <span class="rank big">${i + 1}</span>
       <span class="plays big"><b>${nf.format(r.n)}<small>keer</small></b>${meter(r.n)}</span>
-      <span><span class="name">${esc(tit)}</span><br><span class="by">${esc(art)}</span>${plKnoppen(r.s, r.z, spotify(art, tit))}</span>
+      <span><span class="name">${esc(tit)}</span><br><span class="by">${esc(art)}</span>${genreTekst(r.s)}${plKnoppen(r.s, r.z, spotify(art, tit))}</span>
       <span class="when">laatst ${esc(dag(r.last))}</span>
     </li>`;
   }
@@ -545,10 +551,13 @@ function rowHtml(r, i) {
   const [art, tit] = D.songs[P.s[r]];
   return `<li class="row log">
     <span class="time big">${uur(P.t[r])}<small>${esc(fmtDagKort.format(toDate(P.t[r])))}</small></span>
-    <span><span class="name" data-song="${P.s[r]}">${esc(tit)}</span><br><span class="by">${esc(art)}</span></span>
+    <span><span class="name" data-song="${P.s[r]}">${esc(tit)}</span><br><span class="by">${esc(art)}</span>${genreTekst(P.s[r])}</span>
     <span class="when">${esc(D.programmas[P.p[r]])}<br>${esc(D.zenders[P.z[r]][1])}</span>
   </li>`;
 }
+
+const genresVan = s => (D.songs[s][2] || []).map(i => D.genres[i]);
+const genreTekst = s => { const g = genresVan(s); return g.length ? `<span class="genre">${esc(g.join(", "))}</span>` : ""; };
 
 /* ---------- Detail van één nummer ---------- */
 function openSong(s) {
@@ -572,7 +581,7 @@ function openSong(s) {
 
   const zoek = encodeURIComponent(`${art} ${tit}`);
   $("#dlgTitle").textContent = tit;
-  $("#dlgArtist").textContent = art;
+  $("#dlgArtist").textContent = art + (genresVan(s).length ? ` · ${genresVan(s).join(", ")}` : "");
   $("#dlgBody").innerHTML = `
     <div class="facts">
       <div><b>${nf.format(alle.length)}</b><span>keer gedraaid in totaal</span></div>
@@ -609,12 +618,14 @@ let zoekTimer;
 $(".search").oninput = e => { state.q = e.target.value; clearTimeout(zoekTimer); zoekTimer = setTimeout(render, 150); };
 $("#fZender").onchange = e => { state.zender = e.target.value; render(); };
 $("#fProg").onchange = e => { state.prog = e.target.value; render(); };
+$("#fGenre").onchange = e => { state.genre = e.target.value; render(); };
 $("#fPeriode").onchange = e => { state.periode = e.target.value; render(); };
 $("#fPl").onchange = e => { state.pl = e.target.value; render(); };
 $("#fVan").onchange = e => { state.van = e.target.value; render(); };
 $("#fTot").onchange = e => { state.tot = e.target.value; render(); };
 $("#fReset").onclick = () => {
-  Object.assign(state, { q: "", zender: "", prog: "", periode: "30", van: "", tot: "", pl: "" });
+  Object.assign(state, { q: "", zender: "", prog: "", periode: "30", van: "", tot: "", pl: "", genre: "" });
+  $("#fGenre").value = "";
   $(".search").value = ""; $("#fZender").value = ""; $("#fProg").value = ""; $("#fPeriode").value = "30"; $("#fPl").value = "";
   $("#fVan").value = ""; $("#fTot").value = "";
   render();
@@ -694,6 +705,10 @@ fetch(`data/site.json?t=${Date.now()}`)
     D = data;
     if (!D.plays.s.length) throw new Error();
     norm = D.songs.map(([a, t]) => fold(a + " " + t));
+    D.genres ||= [];
+    $("#fGenre").innerHTML = `<option value="">Alle genres</option>` +
+      D.genres.map((g, i) => [g, i]).sort((a, b) => a[0].localeCompare(b[0], "nl")).map(([g, i]) => `<option value="${i}">${esc(g)}</option>`).join("");
+    $("#fGenre").parentElement.hidden = !D.genres.length;
     $("#fZender").innerHTML = `<option value="">Alle zenders</option>` + D.zenders.map(([, n], i) => `<option value="${i}">${esc(n)}</option>`).join("");
     $("#fProg").innerHTML = `<option value="">Alle programma's</option>` +
       D.programmas.map((p, i) => [p, i]).sort((a, b) => a[0].localeCompare(b[0], "nl")).map(([p, i]) => `<option value="${i}">${esc(p)}</option>`).join("");
@@ -810,7 +825,7 @@ function spStandaardNaam() {
   const z = state.zender === "" ? "alle zenders" : D.zenders[+state.zender][1];
   const p = state.prog === "" ? "" : ` · ${D.programmas[+state.prog]}`;
   const per = state.periode === "custom" ? `${state.van || "…"} tot ${state.tot || "…"}` : ($("#fPeriode").selectedOptions[0]?.textContent || "").toLowerCase();
-  const q = state.q.trim() ? ` · "${state.q.trim()}"` : "";
+  const q = (state.genre !== "" ? ` · ${D.genres[+state.genre]}` : "") + (state.q.trim() ? ` · "${state.q.trim()}"` : "");
   return `Gedraaid · ${z}${p} · ${per}${q}`;
 }
 
@@ -917,6 +932,7 @@ async function spStart() {
     Object.assign(state, filters);
     $(".search").value = state.q; $("#fZender").value = state.zender; $("#fProg").value = state.prog;
     $("#fPeriode").value = state.periode; $("#fVan").value = state.van || ""; $("#fTot").value = state.tot || "";
+    $("#fGenre").value = state.genre || "";
     if ($("#fPl")) $("#fPl").value = state.pl || "";
     document.querySelectorAll("[data-view]").forEach(x => x.setAttribute("aria-pressed", x.dataset.view === state.view));
     render();

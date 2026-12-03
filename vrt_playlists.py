@@ -29,15 +29,18 @@ from zoneinfo import ZoneInfo
 
 import requests
 
-# Zet "actief" op False voor zenders die je niet wilt volgen.
+from genres import Genres
+
+# "actief": de zender ophalen en bewaren (in plays.csv en songs.csv).
+# "op_site": de zender tonen op de website. Op False: wel bewaard, niet getoond.
 ZENDERS = {
-    "radio1":                {"naam": "Radio 1",        "actief": True},
-    "studio-brussel":        {"naam": "Studio Brussel", "actief": True},
-    "mnm":                   {"naam": "MNM",            "actief": True},
-    "radio2-vlaams-brabant": {"naam": "Radio 2",        "actief": True},
-    "klara":                 {"naam": "Klara",          "actief": True},
-    "tijdloze":              {"naam": "De Tijdloze",    "actief": True},
-    "radio-bene":            {"naam": "Radio Bene",     "actief": True},
+    "radio1":                {"naam": "Radio 1",        "actief": True, "op_site": True},
+    "studio-brussel":        {"naam": "Studio Brussel", "actief": True, "op_site": True},
+    "mnm":                   {"naam": "MNM",            "actief": True, "op_site": True},
+    "radio2-vlaams-brabant": {"naam": "Radio 2",        "actief": True, "op_site": True},
+    "klara":                 {"naam": "Klara",          "actief": True, "op_site": False},
+    "tijdloze":              {"naam": "De Tijdloze",    "actief": True, "op_site": True},
+    "radio-bene":            {"naam": "Radio Bene",     "actief": True, "op_site": True},
 }
 
 API = "https://www.vrt.be/vrtnu-api/graphql/public/v1"
@@ -73,6 +76,8 @@ PLAYS = DATA / "plays.csv"
 DONE = DATA / "done.json"
 SONGS = DATA / "songs.csv"
 SITE = DATA / "site.json"
+GENRES = DATA / "genres.json"
+GENRES_PER_RUN = 1500   # zoveel nieuwe nummers per run opzoeken bij Deezer (de rest volgt bij de volgende runs)
 VELDEN = ["zender", "datum", "programma", "tijd", "start", "eind", "artiest", "titel", "aflevering"]
 PAUZE = 0.5   # seconden tussen verzoeken
 DAGEN_TERUG = 7   # de VRT toont vandaag + de 7 dagen ervoor
@@ -233,14 +238,23 @@ def vergelijkbaar(x: str) -> str:
     return re.sub(r"\s+", " ", x).strip()
 
 
+_GAST = re.compile(r"\s+(?:feat\.?|ft\.?|featuring|with)\s+.*$", re.I)
+
+
+def hoofdartiest(artiest: str) -> str:
+    """Zonder gastartiesten: "Justice Feat. Tame Impala & Sza" -> "Justice".
+    Duo's en groepen ("Simon & Garfunkel") blijven heel."""
+    return _GAST.sub("", artiest or "").strip()
+
+
 def sleutel(artiest: str, titel: str) -> str:
-    """Zelfde nummer herkennen, ook als hoofdletters, accenten, leestekens of labels verschillen."""
-    return vergelijkbaar(schone_tekst(artiest)) + "\t" + vergelijkbaar(schone_tekst(titel))
+    """Zelfde nummer herkennen, ook als hoofdletters, accenten, leestekens, labels
+    of de vermelde gastartiesten verschillen."""
+    return vergelijkbaar(hoofdartiest(schone_tekst(artiest))) + "\t" + vergelijkbaar(schone_tekst(titel))
 
 
-def verwerk(plays: list[dict]) -> None:
-    """Maakt songs.csv (telling per nummer) en site.json (voor de website)."""
-    plays = sorted(plays, key=lambda r: r["start"])
+def tel(plays: list[dict]) -> dict:
+    """Per nummer: hoe vaak, eerste en laatste keer, op welke zenders (plays op tijd gesorteerd)."""
     songs: dict = {}
     for p in plays:
         k = sleutel(p["artiest"], p["titel"])
@@ -250,6 +264,13 @@ def verwerk(plays: list[dict]) -> None:
         s["keer"] += 1
         s["laatste"] = p["start"]
         s["zenders"].add(p["zender"])
+    return songs
+
+
+def verwerk(plays: list[dict]) -> None:
+    """Maakt songs.csv (telling per nummer, alle zenders) en site.json (voor de website)."""
+    plays = sorted(plays, key=lambda r: r["start"])
+    songs = tel(plays)
 
     DATA.mkdir(parents=True, exist_ok=True)
     with SONGS.open("w", newline="", encoding="utf-8") as f:
@@ -260,7 +281,10 @@ def verwerk(plays: list[dict]) -> None:
             w.writerow([s["keer"], s["artiest"], s["titel"], lokaal(s["eerste"], "%Y-%m-%d %H:%M"),
                         lokaal(s["laatste"], "%Y-%m-%d %H:%M"), ",".join(sorted(s["zenders"]))])
 
-    # Compact formaat voor de website: kolommen met indexen i.p.v. herhaalde tekst
+    # Compact formaat voor de website: kolommen met indexen i.p.v. herhaalde tekst.
+    # Zenders met "op_site": False blijven bewaard, maar komen niet op de website.
+    plays = [p for p in plays if ZENDERS.get(p["zender"], {}).get("op_site", True)]
+    songs = tel(plays)
     song_idx = {k: i for i, k in enumerate(songs)}
     zenders = sorted({p["zender"] for p in plays})
     programmas = sorted({p["programma"] for p in plays})
@@ -276,9 +300,21 @@ def verwerk(plays: list[dict]) -> None:
         kol["t"].append(t)
         kol["z"].append(z_idx[p["zender"]])
         kol["p"].append(p_idx[p["programma"]])
+    # genres (uit data/genres.json): per nummer een lijst indexen in "genres"
+    g = Genres(GENRES)
+    genre_namen: list = []
+    def g_idx(naam):
+        if naam not in genre_namen:
+            genre_namen.append(naam)
+        return genre_namen.index(naam)
+    songs_uit = []
+    for s in songs.values():
+        gl = [g_idx(n) for n in g.voor(s["artiest"], s["titel"], "nummer")]
+        songs_uit.append([s["artiest"], s["titel"], gl] if gl else [s["artiest"], s["titel"]])
     site = {
         "generated": datetime.datetime.now(TZ).isoformat(timespec="minutes"),
-        "songs": [[s["artiest"], s["titel"]] for s in songs.values()],
+        "songs": songs_uit,
+        "genres": genre_namen,
         "zenders": [[z, ZENDERS.get(z, {}).get("naam", z)] for z in zenders],
         "programmas": programmas,
         "plays": kol,   # per keer gedraaid: nummer, tijd (minuten sinds 1970, UTC), zender, programma
@@ -287,13 +323,29 @@ def verwerk(plays: list[dict]) -> None:
     print(f"Verwerkt: {len(songs)} verschillende nummers, {len(kol['s'])} keer gedraaid.")
 
 
+def vul_genres(plays: list[dict], max_nieuw: int = GENRES_PER_RUN) -> None:
+    """Genres opzoeken voor de nummers op de website, de recentst gedraaide eerst."""
+    zichtbaar = [p for p in plays if ZENDERS.get(p["zender"], {}).get("op_site", True)]
+    zichtbaar.sort(key=lambda p: p["start"], reverse=True)
+    try:
+        Genres(GENRES).vul([(p["artiest"], p["titel"], "nummer") for p in zichtbaar], max_nieuw=max_nieuw)
+    except Exception as e:   # genres zijn extra: een probleem bij Deezer mag de rest niet tegenhouden
+        print(f"Genres ophalen lukte niet ({type(e).__name__}); volgende keer opnieuw.")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dagen", type=int, default=DAGEN_TERUG, help="hoeveel dagen terug (VRT toont er 7)")
     ap.add_argument("--alleen-verwerken", action="store_true", help="niets ophalen, enkel songs.csv en site.json maken")
+    ap.add_argument("--genres", type=int, metavar="N", help="alleen genres opzoeken (N titels, 0 = alles) en verwerken")
     args = ap.parse_args()
     if args.alleen_verwerken:
         verwerk(laad_plays())
+        return 0
+    if args.genres is not None:
+        plays = laad_plays()
+        vul_genres(plays, args.genres)
+        verwerk(plays)
         return 0
 
     vandaag = datetime.datetime.now(TZ).date()
@@ -351,6 +403,7 @@ def main() -> int:
     DATA.mkdir(parents=True, exist_ok=True)
     bewaar_plays(plays)
     DONE.write_text(json.dumps(done, indent=1), encoding="utf-8")
+    vul_genres(plays)
     verwerk(plays)
     print(f"\nKlaar: {nieuw_totaal} nieuwe nummers, {len(plays)} in totaal.")
     if fouten and not gelukt:
