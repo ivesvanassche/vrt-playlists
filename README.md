@@ -12,6 +12,7 @@ door dagelijks op te halen groeit hier een volledig archief.
 - `data/songs.csv`: per nummer hoeveel keer het gedraaid is, eerste en laatste keer.
 - `data/site.json`: compacte versie voor de website.
 - `index.html`: de website (GitHub Pages).
+- `mijn/playlist.json`: je playlist-vinkjes (aangemaakt door de site zodra je een sleutel koppelt).
 - `data/done.json`: welke dagen al volledig opgehaald zijn.
 - `update.bat`: hetzelfde ophalen vanaf een pc thuis (alleen nodig als de VRT GitHub blokkeert).
 
@@ -23,7 +24,12 @@ De Tijdloze en Radio Bene. Een zender uitzetten: zet bovenaan `vrt_playlists.py`
 ## Website
 
 Per nummer en per zender kun je aanvinken dat het al in je eigen playlist van die zender staat.
-Die vinkjes worden in je browser bewaard; met "Back-up downloaden" zet je ze over naar een ander toestel.
+
+Delen tussen toestellen: koppel onderaan de site een GitHub-sleutel (fine-grained token met
+alleen "Contents: Read and write" op deze repo). De vinkjes staan dan in `mijn/playlist.json`
+en elke pc of gsm die gekoppeld is, ziet dezelfde vinkjes. Zonder sleutel blijven ze in de browser.
+
+De Spotify-knop opent de Spotify-app; in het detailvenster staat ook een link naar de webspeler.
 
 ## Workflow (tab Actions)
 

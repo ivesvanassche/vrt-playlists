@@ -98,6 +98,11 @@ ol.list { list-style: none; margin: 0; padding: 0; }
 }
 .pl button:hover { border-color: var(--muted); color: var(--ink); }
 .pl button[aria-pressed="true"] { color: var(--ok); border-color: var(--ok); background: var(--ok-soft); }
+.pl a.sp {
+  font: 600 .78rem/1 "Instrument Sans", sans-serif; color: var(--muted); text-decoration: none;
+  border: 1px solid var(--line); border-radius: 999px; padding: .35rem .6rem; background: var(--surface);
+}
+.pl a.sp:hover { color: #1db954; border-color: #1db954; }
 .when { color: var(--muted); font-size: .85rem; text-align: right; white-space: nowrap; }
 .log { grid-template-columns: 6.8rem 1fr auto; cursor: default; }
 .log .time { font-weight: 700; font-size: 1.35rem; line-height: 1; }
@@ -135,6 +140,13 @@ td.muted { color: var(--muted); }
 footer { margin-top: 3rem; color: var(--muted); font-size: .85rem; display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
 footer button, footer label.btn { font: 600 .85rem/1 "Instrument Sans", sans-serif; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: .55rem .9rem; cursor: pointer; }
 footer #foot { flex-basis: 100%; }
+.sync { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: center; padding: .8rem 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.sync #syncStatus { flex: 1 1 16rem; }
+.sync #syncStatus.ok { color: var(--ok); font-weight: 600; }
+.sync #syncStatus.fout { color: var(--onair); font-weight: 600; }
+.sync #syncKoppel { display: inline-flex; gap: .5rem; flex-wrap: wrap; }
+.sync #syncKoppel[hidden], .sync button[hidden] { display: none; }
+.sync input { font: 500 .88rem/1.2 "Instrument Sans", sans-serif; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: .5rem .65rem; width: 17rem; max-width: 100%; }
 .split .pl { margin: 0; justify-content: flex-end; }
 
 @media (max-width: 40rem) {
@@ -189,7 +201,14 @@ footer #foot { flex-basis: 100%; }
   </main>
 
   <footer>
-    <span>Je vinkjes worden in deze browser bewaard.</span>
+    <div class="sync">
+      <span id="syncStatus">Je vinkjes worden alleen in deze browser bewaard.</span>
+      <span id="syncKoppel">
+        <input type="password" id="tokenIn" placeholder="GitHub-sleutel (github_pat_…)" autocomplete="off" aria-label="GitHub-sleutel">
+        <button id="koppel">Koppelen</button>
+      </span>
+      <button id="ontkoppel" hidden>Ontkoppelen</button>
+    </div>
     <button id="exportBtn">Back-up downloaden</button>
     <label class="btn">Back-up terugzetten<input type="file" id="importFile" accept="application/json" hidden></label>
     <span id="foot"></span>
@@ -218,7 +237,100 @@ function bewaarStore() { try { localStorage.setItem(KEY, JSON.stringify(store));
 // Vinkje per nummer en per zender. Sleutel op artiest + titel, zodat het blijft kloppen als de data groeit.
 const plKey = (s, z) => fold(D.songs[s][0]).trim() + "\t" + fold(D.songs[s][1]).trim() + "\t" + D.zenders[z][0];
 const inPl = (s, z) => !!store.pl[plKey(s, z)];
-function zetPl(s, z, aan) { const k = plKey(s, z); if (aan) store.pl[k] = 1; else delete store.pl[k]; bewaarStore(); }
+function zetPl(s, z, aan) {
+  const k = plKey(s, z);
+  if (aan) store.pl[k] = 1; else delete store.pl[k];
+  bewaarStore();
+  wachtrij.set(k, aan ? 1 : 0); planSync();
+}
+
+/* ---------- Vinkjes synchroniseren via je GitHub-repo (bestand mijn/playlist.json) ---------- */
+const SYNC_PAD = "mijn/playlist.json";
+const TOKEN_KEY = "gedraaid-token";
+const [OWNER, REPO] = (() => {
+  const host = location.hostname, pad = location.pathname.split("/").filter(Boolean);
+  const owner = host.endsWith(".github.io") ? host.split(".")[0] : "ivesvanassche";
+  const repo = pad.length && !pad[0].endsWith(".html") ? pad[0] : "vrt-playlists";
+  return [owner, repo];
+})();
+const SYNC_URL = `https://api.github.com/repos/${OWNER}/${REPO}/contents/${SYNC_PAD}`;
+let token = (() => { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch { return ""; } })();
+const wachtrij = new Map();   // nog door te sturen wijzigingen: sleutel -> 1 (aan) / 0 (uit)
+let syncTimer = null, syncBezig = false;
+
+function b64enc(str) {
+  const bytes = new TextEncoder().encode(str); let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function b64dec(b64) {
+  const bin = atob(b64.replace(/\s/g, ""));
+  return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+}
+function syncStatus(tekst, soort = "") {
+  const el = $("#syncStatus"); el.textContent = tekst; el.className = soort;
+  $("#syncKoppel").hidden = !!token; $("#ontkoppel").hidden = !token;
+}
+const ghHeaders = () => ({ Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" });
+
+async function haalRemote() {
+  const r = await fetch(SYNC_URL + `?t=${Date.now()}`, { headers: ghHeaders(), cache: "no-store" });
+  if (r.status === 404) return { pl: {}, sha: null };
+  if (r.status === 401 || r.status === 403) throw new Error("sleutel");
+  if (!r.ok) throw new Error("netwerk");
+  const j = await r.json();
+  let pl = {};
+  try { pl = JSON.parse(b64dec(j.content || "")).pl || {}; } catch {}
+  return { pl, sha: j.sha };
+}
+
+function planSync() { if (!token) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => sync(), 1500); }
+
+// Haalt de vinkjes uit de repo, voegt je eigen wijzigingen toe en schrijft terug als er iets veranderde.
+// samenvoegen = true: bij het koppelen ook alles wat al in deze browser stond meenemen.
+async function sync(samenvoegen = false) {
+  if (!token) return;
+  if (syncBezig) { planSync(); return; }
+  syncBezig = true;
+  const ops = new Map(wachtrij);
+  try {
+    for (let poging = 0; poging < 3; poging++) {
+      const remote = await haalRemote();
+      const nieuw = { ...remote.pl };
+      if (samenvoegen) Object.assign(nieuw, store.pl);
+      for (const [k, v] of ops) { if (v) nieuw[k] = 1; else delete nieuw[k]; }
+      const veranderd = JSON.stringify(Object.keys(nieuw).sort()) !== JSON.stringify(Object.keys(remote.pl).sort());
+      if (veranderd) {
+        const r = await fetch(SYNC_URL, {
+          method: "PUT", headers: { ...ghHeaders(), "Content-Type": "application/json" },
+          body: JSON.stringify({ message: "Playlist-vinkjes bijgewerkt",
+                                 content: b64enc(JSON.stringify({ pl: nieuw }, null, 1)),
+                                 ...(remote.sha ? { sha: remote.sha } : {}) }),
+        });
+        if (r.status === 409 || r.status === 422) continue;   // ondertussen gewijzigd op een andere pc: opnieuw
+        if (r.status === 401 || r.status === 403) throw new Error("sleutel");
+        if (!r.ok) throw new Error("netwerk");
+      }
+      for (const [k, v] of ops) if (wachtrij.get(k) === v) wachtrij.delete(k);
+      const anders = JSON.stringify(store.pl) !== JSON.stringify(nieuw);
+      store.pl = nieuw;
+      for (const [k, v] of wachtrij) { if (v) store.pl[k] = 1; else delete store.pl[k]; }   // intussen aangeklikt
+      bewaarStore();
+      if (anders && D) render();
+      syncStatus(`Je vinkjes worden gedeeld tussen al je toestellen. Laatst gesynchroniseerd om ${new Date().toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" })}.`, "ok");
+      return;
+    }
+    throw new Error("netwerk");
+  } catch (e) {
+    syncStatus(e.message === "sleutel"
+      ? "De GitHub-sleutel wordt geweigerd. Ontkoppel en koppel opnieuw met een geldige sleutel."
+      : "Synchroniseren lukte niet (geen verbinding?). Je vinkjes staan veilig in deze browser en worden later doorgestuurd.", "fout");
+  } finally {
+    syncBezig = false;
+    // alleen opnieuw als er tijdens deze ronde nieuwe klikken bijkwamen (bij een fout: pas bij de volgende klik of terugkeer)
+    if ([...wachtrij].some(([k, v]) => ops.get(k) !== v)) planSync();
+  }
+}
 let D = null;              // site.json
 let view = { rows: [], shown: 0 };
 let norm = [];             // genormaliseerde zoektekst per nummer
@@ -289,8 +401,11 @@ function gefilterd() {
 
 /* Een nummer is "klaar" als het aangevinkt is voor elke zender waarop het (binnen je filters) gedraaid werd */
 const plKlaar = r => [...r.z].every(z => inPl(r.s, z));
-function plKnoppen(s, zenders) {
-  return `<span class="pl">${[...zenders].sort((a, b) => a - b).map(z => {
+// spotify: opent de Spotify-app (desktop of gsm) in plaats van de webspeler
+const spotifyApp = q => `spotify:search:${encodeURIComponent(q)}`;
+const spotify = (art, tit) => `<a class="sp" href="${spotifyApp(`${art} ${tit}`)}" title="Zoek ${esc(tit)} van ${esc(art)} in de Spotify-app">♫ Spotify</a>`;
+function plKnoppen(s, zenders, extra = "") {
+  return `<span class="pl">${extra}${[...zenders].sort((a, b) => a - b).map(z => {
     const aan = inPl(s, z), naam = D.zenders[z][1];
     return `<button data-pl="${s}|${z}" aria-pressed="${aan}" title="${aan ? `Staat in je ${esc(naam)}-playlist` : `Aanvinken: staat in je ${esc(naam)}-playlist`}">${aan ? "✓ " : "+ "}${esc(naam)}</button>`;
   }).join("")}</span>`;
@@ -357,7 +472,7 @@ function rowHtml(r, i) {
     return `<li class="row" data-song="${r.s}" data-row="${r.s}">
       <span class="rank big">${i + 1}</span>
       <span class="plays big"><b>${nf.format(r.n)}<small>keer</small></b>${meter(r.n)}</span>
-      <span><span class="name">${esc(tit)}</span><br><span class="by">${esc(art)}</span>${plKnoppen(r.s, r.z)}</span>
+      <span><span class="name">${esc(tit)}</span><br><span class="by">${esc(art)}</span>${plKnoppen(r.s, r.z, spotify(art, tit))}</span>
       <span class="when">laatst ${esc(dag(r.last))}</span>
     </li>`;
   }
@@ -409,7 +524,8 @@ function openSong(s) {
     </div>
     <div class="links">
       <a href="https://www.youtube.com/results?search_query=${zoek}" target="_blank" rel="noopener">▶ YouTube</a>
-      <a href="https://open.spotify.com/search/${zoek}" target="_blank" rel="noopener">Spotify</a>
+      <a href="${spotifyApp(`${art} ${tit}`)}">♫ Spotify-app</a>
+      <a href="https://open.spotify.com/search/${zoek}" target="_blank" rel="noopener">Spotify in de browser</a>
     </div>
     ${maanden.length > 1 ? `<div><h3>Per maand</h3>
       <div class="months">${maanden.map(k => `<div style="height:${(perM[k] || 0) / maxM * 100}%" title="${esc(maandLabel(k))}: ${keer(perM[k] || 0)}"></div>`).join("")}</div>
@@ -464,6 +580,7 @@ function toggelPl(btn) {
 }
 $("#dlgBody").addEventListener("click", e => { const b = e.target.closest("[data-pl]"); if (b) toggelPl(b); });
 $("#list").onclick = e => {
+  if (e.target.closest("a")) return;   // links (Spotify) gewoon laten openen
   const b = e.target.closest("[data-pl]");
   if (b) { toggelPl(b); return; }
   const s = e.target.closest("[data-song]");
@@ -490,11 +607,25 @@ $("#exportBtn").onclick = () => {
 };
 $("#importFile").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
-  try { const s = JSON.parse(await f.text()); store = { pl: s.pl || {} }; bewaarStore(); render(); alert("Back-up teruggezet."); }
+  try { const s = JSON.parse(await f.text()); store = { pl: s.pl || {} }; bewaarStore(); render(); if (token) sync(true); alert("Back-up teruggezet."); }
   catch { alert("Dit bestand is geen geldige back-up."); }
   e.target.value = "";
 };
 $("#dlg").addEventListener("click", e => { if (e.target === $("#dlg")) $("#dlg").close(); });
+$("#koppel").onclick = async () => {
+  const t = $("#tokenIn").value.trim();
+  if (!t) { $("#tokenIn").focus(); return; }
+  token = t; try { localStorage.setItem(TOKEN_KEY, t); } catch {}
+  $("#tokenIn").value = "";
+  syncStatus("Koppelen…");
+  await sync(true);
+};
+$("#ontkoppel").onclick = () => {
+  token = ""; try { localStorage.removeItem(TOKEN_KEY); } catch {}
+  syncStatus("Ontkoppeld. Je vinkjes worden alleen nog in deze browser bewaard.");
+};
+// Terug naar dit tabblad (bv. na werken op de andere pc): vinkjes opnieuw ophalen
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") sync(); });
 
 /* ---------- Start ---------- */
 fetch(`data/site.json?t=${Date.now()}`)
@@ -509,6 +640,7 @@ fetch(`data/site.json?t=${Date.now()}`)
     vulPeriodes();
     const P = D.plays;
     $("#sub").textContent = `${nf.format(D.songs.length)} verschillende nummers, samen ${nf.format(P.s.length)} keer gedraaid tussen ${dag(P.t[0])} en ${dag(P.t[P.t.length - 1])}.`;
+    if (token) { syncStatus("Vinkjes ophalen…"); sync(); } else syncStatus("Je vinkjes worden alleen in deze browser bewaard. Koppel je GitHub-sleutel om ze op al je toestellen te zien.");
     $("#foot").textContent = `Bron: de playlists op VRT MAX. Bijgewerkt op ${new Date(D.generated).toLocaleString("nl-BE", { timeZone: TZ, dateStyle: "long", timeStyle: "short" })}.`;
     render();
   })
