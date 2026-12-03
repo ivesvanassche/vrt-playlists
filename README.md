@@ -25,7 +25,7 @@ De Tijdloze en Radio Bene. Een zender uitzetten: zet bovenaan `vrt_playlists.py`
 
 Per nummer en per zender kun je aanvinken dat het al in je eigen playlist van die zender staat.
 
-Delen tussen toestellen: koppel onderaan de site een GitHub-sleutel (fine-grained token met
+Delen tussen toestellen: klik bovenaan de site op "Vinkjes delen" en koppel een GitHub-sleutel (fine-grained token met
 alleen "Contents: Read and write" op deze repo). De vinkjes staan dan in `mijn/playlist.json`
 en elke pc of gsm die gekoppeld is, ziet dezelfde vinkjes. Zonder sleutel blijven ze in de browser.
 
@@ -34,3 +34,13 @@ De Spotify-knop opent de Spotify-app; in het detailvenster staat ook een link na
 ## Workflow (tab Actions)
 
 - **VRT radio playlists**: draait vanzelf elke ochtend, of handmatig via Run workflow.
+
+## Spotify-playlist van je selectie
+
+Knop "Spotify-playlist van deze selectie" naast de teller: maakt van de nummers die je op dat
+moment ziet (met je filters) een privé-playlist in je Spotify-account.
+
+Eenmalig nodig: een eigen Spotify-app (Spotify Premium vereist) op developer.spotify.com/dashboard,
+met als Redirect URI `https://ivesvanassche.github.io/vrt-playlists/`, gekozen API "Web API", en je
+eigen Spotify-account toegevoegd bij User Management. De Client ID van die app vul je één keer in op de site.
+Gevonden nummers worden in je browser onthouden, zodat een volgende playlist sneller gaat.

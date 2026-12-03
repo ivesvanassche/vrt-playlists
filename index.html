@@ -72,6 +72,21 @@ select { cursor: pointer; max-width: 15rem; }
 .reset { font: 600 .85rem/1 "Instrument Sans", sans-serif; color: var(--muted); background: none; border: 0; padding: .45rem .2rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .reset[hidden] { display: none; }
 .count { margin-left: auto; color: var(--muted); font-size: .88rem; }
+.spbtn { font: 600 .85rem/1 "Instrument Sans", sans-serif; color: #fff; background: #1a8f4c; border: 0; border-radius: 999px; padding: .55rem .95rem; cursor: pointer; }
+.spbtn:hover { background: #157a40; }
+#spBody p { margin: 0; }
+.sp-code { font: 600 .9rem/1.4 ui-monospace, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: .5rem .7rem; user-select: all; word-break: break-all; }
+.sp-veld { display: grid; gap: .35rem; font-weight: 600; font-size: .92rem; }
+.sp-veld input, .sp-veld select { font: 500 .95rem/1.3 "Instrument Sans", sans-serif; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: .55rem .7rem; }
+.sp-uitleg { color: var(--muted); font-size: .88rem; }
+.sp-acties { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.sp-hoofd { font: 600 .92rem/1 "Instrument Sans", sans-serif; color: #fff; background: #1a8f4c; border: 0; border-radius: 999px; padding: .7rem 1.1rem; cursor: pointer; text-decoration: none; }
+.sp-link { font: 600 .88rem/1 "Instrument Sans", sans-serif; color: var(--muted); background: none; border: 0; padding: .5rem .2rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.sp-ok { color: var(--ok); font-size: 1.05rem; }
+.sp-fout { color: var(--onair); font-weight: 600; }
+#spVoortgang { font-weight: 600; }
+#spBody details summary { cursor: pointer; color: var(--muted); }
+#spBody ul { margin: .4rem 0 0; padding-left: 1.2rem; color: var(--muted); font-size: .88rem; }
 
 /* Lijst */
 .status { color: var(--muted); padding: 2rem 0; }
@@ -210,6 +225,7 @@ footer #foot { flex-basis: 100%; }
       <label id="totWrap" hidden>Tot en met <input type="date" id="fTot"></label>
       <button class="reset" id="fReset" hidden>Filters wissen</button>
       <span class="count" id="fCount"></span>
+      <button class="spbtn" id="spBtn" title="Maak een Spotify-playlist van de nummers die je nu ziet">♫ Spotify-playlist van deze selectie</button>
     </div>
   </div>
 
@@ -225,6 +241,14 @@ footer #foot { flex-basis: 100%; }
     <span id="foot"></span>
   </footer>
 </div>
+
+<dialog id="spDlg" aria-labelledby="spTitle">
+  <div class="dlg-head">
+    <div><h2 id="spTitle">Spotify-playlist maken</h2><p>Van de nummers in je huidige selectie</p></div>
+    <button class="close" id="spClose" aria-label="Sluiten">×</button>
+  </div>
+  <div class="dlg-body" id="spBody"></div>
+</dialog>
 
 <dialog id="dlg" aria-labelledby="dlgTitle">
   <div class="dlg-head">
@@ -665,11 +689,237 @@ fetch(`data/site.json?t=${Date.now()}`)
     if (token) { syncStatus("Vinkjes ophalen…"); sync(); } else syncStatus("Je vinkjes worden alleen in deze browser bewaard. Koppel je GitHub-sleutel om ze op al je toestellen te zien.");
     $("#foot").textContent = `Bron: de playlists op VRT MAX. Bijgewerkt op ${new Date(D.generated).toLocaleString("nl-BE", { timeZone: TZ, dateStyle: "long", timeStyle: "short" })}.`;
     render();
+    spStart();
   })
   .catch(() => {
     $("#sub").textContent = "";
     $("#status").textContent = "De playlists konden niet geladen worden. Controleer of de workflow VRT radio playlists al minstens één keer gelukt is, zodat data/site.json bestaat.";
   });
+
+/* ===================== Spotify-playlist van de huidige selectie =====================
+   Werkt met je eigen (gratis) Spotify-app: je vult één keer de Client ID in.
+   Inloggen gebeurt rechtstreeks bij Spotify (PKCE, er is geen geheim wachtwoord nodig). */
+const SP_CLIENT_KEY = "spotify-client-id", SP_AUTH_KEY = "spotify-auth", SP_CACHE_KEY = "spotify-zoekcache";
+const SP_REDIRECT = location.origin + location.pathname.replace(/index\.html$/, "");
+const SP_SCOPES = "playlist-modify-private playlist-modify-public";
+const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
+const spCache = (() => { try { return JSON.parse(lsGet(SP_CACHE_KEY)) || {}; } catch { return {}; } })();
+let spStop = false, spCacheTimer = null;
+const bewaarSpCache = () => { clearTimeout(spCacheTimer); spCacheTimer = setTimeout(() => lsSet(SP_CACHE_KEY, JSON.stringify(spCache)), 500); };
+
+function spWillekeurig(n) {
+  const tekens = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~", a = new Uint8Array(n);
+  crypto.getRandomValues(a); return Array.from(a, x => tekens[x % tekens.length]).join("");
+}
+const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+async function spInloggen(wacht) {
+  const verifier = spWillekeurig(64), st = spWillekeurig(16);
+  const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  sessionStorage.setItem("sp-verifier", verifier); sessionStorage.setItem("sp-state", st);
+  if (wacht) sessionStorage.setItem("sp-wacht", JSON.stringify(wacht));   // na het inloggen meteen verdergaan
+  sessionStorage.setItem("sp-filters", JSON.stringify(state));            // en je filters terugzetten
+  location.href = "https://accounts.spotify.com/authorize?" + new URLSearchParams({
+    client_id: lsGet(SP_CLIENT_KEY), response_type: "code", redirect_uri: SP_REDIRECT,
+    code_challenge_method: "S256", code_challenge: challenge, scope: SP_SCOPES, state: st,
+  });
+}
+async function spToken(params) {
+  const r = await fetch("https://accounts.spotify.com/api/token", {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: lsGet(SP_CLIENT_KEY), ...params }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error_description || j.error || "token");
+  const oud = (() => { try { return JSON.parse(lsGet(SP_AUTH_KEY)) || {}; } catch { return {}; } })();
+  const auth = { access: j.access_token, refresh: j.refresh_token || oud.refresh, exp: Date.now() + (j.expires_in - 60) * 1000 };
+  lsSet(SP_AUTH_KEY, JSON.stringify(auth));
+  return auth;
+}
+async function spAccess() {
+  let a; try { a = JSON.parse(lsGet(SP_AUTH_KEY)); } catch {}
+  if (!a) return null;
+  if (Date.now() < a.exp) return a.access;
+  if (!a.refresh) return null;
+  try { return (await spToken({ grant_type: "refresh_token", refresh_token: a.refresh })).access; }
+  catch { lsSet(SP_AUTH_KEY, null); return null; }
+}
+async function sp(method, path, body) {
+  for (let poging = 0; poging < 6; poging++) {
+    if (spStop) throw new Error("gestopt");
+    const tok = await spAccess();
+    if (!tok) throw new Error("login");
+    const r = await fetch("https://api.spotify.com/v1" + path, {
+      method, headers: { Authorization: `Bearer ${tok}`, ...(body ? { "Content-Type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (r.status === 429) {
+      const w = Math.min(+(r.headers.get("Retry-After") || 0) || 3 * (poging + 1), 60);
+      spVoortgang(`Spotify vraagt even te wachten (${w} seconden)…`);
+      await new Promise(res => setTimeout(res, w * 1000)); continue;
+    }
+    if (r.status === 401) { const a = JSON.parse(lsGet(SP_AUTH_KEY) || "{}"); a.exp = 0; lsSet(SP_AUTH_KEY, JSON.stringify(a)); continue; }
+    if (r.status === 403) throw new Error("verboden");
+    if (!r.ok) throw new Error("spotify " + r.status);
+    return r.status === 204 ? {} : r.json().catch(() => ({}));
+  }
+  throw new Error("druk");
+}
+
+// Eén nummer zoeken; resultaten worden onthouden, zodat een volgende playlist sneller gaat
+async function spZoek(art, tit) {
+  const k = fold(art).trim() + "\t" + fold(tit).trim();
+  if (k in spCache) return spCache[k];
+  const zonderHaakjes = s => s.replace(/\s*[(\[][^)\]]*[)\]]\s*/g, " ").replace(/["]/g, "").trim();
+  const hoofdArtiest = zonderHaakjes(art).split(/\s+(?:&|x|feat\.?|ft\.?|en|and|with)\s+|,\s*/i)[0];
+  const vragen = [`track:${zonderHaakjes(tit)} artist:${hoofdArtiest}`, `${hoofdArtiest} ${zonderHaakjes(tit)}`];
+  for (const q of vragen) {
+    const j = await sp("GET", "/search?" + new URLSearchParams({ q, type: "track", limit: "1", market: "BE" }));
+    const t = j.tracks?.items?.[0];
+    if (t) { spCache[k] = t.uri; bewaarSpCache(); return t.uri; }
+  }
+  spCache[k] = ""; bewaarSpCache();
+  return "";
+}
+
+/* De nummers in de huidige selectie, in de volgorde van de lijst */
+function spSelectie() {
+  const P = D.plays, uit = [], gezien = new Set();
+  const voeg = s => { if (!gezien.has(s)) { gezien.add(s); uit.push(s); } };
+  if (state.view === "songs") view.rows.forEach(r => voeg(r.s));
+  else if (state.view === "log") view.rows.forEach(i => voeg(P.s[i]));
+  else view.rows.forEach(r => [...r.songs].forEach(voeg));
+  return uit.map(s => D.songs[s]);
+}
+function spStandaardNaam() {
+  const z = state.zender === "" ? "alle zenders" : D.zenders[+state.zender][1];
+  const p = state.prog === "" ? "" : ` · ${D.programmas[+state.prog]}`;
+  const per = state.periode === "custom" ? `${state.van || "…"} tot ${state.tot || "…"}` : ($("#fPeriode").selectedOptions[0]?.textContent || "").toLowerCase();
+  const q = state.q.trim() ? ` · "${state.q.trim()}"` : "";
+  return `Gedraaid · ${z}${p} · ${per}${q}`;
+}
+
+/* ---------- Venster ---------- */
+const spBody = () => $("#spBody");
+function spVoortgang(t) { const el = $("#spVoortgang"); if (el) el.textContent = t; }
+function spToonInstellen() {
+  spBody().innerHTML = `
+    <p>Om playlists te maken heeft deze site je eigen Spotify-app nodig. Die maak je één keer gratis aan op
+      <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a>
+      (je hebt Spotify Premium nodig).</p>
+    <p>Vul bij <b>Redirect URI</b> exact dit adres in:</p>
+    <p class="sp-code">${esc(SP_REDIRECT)}</p>
+    <label class="sp-veld">Client ID van je Spotify-app <input id="spClient" autocomplete="off" placeholder="bv. 3f9c0e…"></label>
+    <div class="sp-acties"><button class="sp-hoofd" id="spBewaarClient">Bewaren</button></div>`;
+  $("#spBewaarClient").onclick = () => {
+    const v = $("#spClient").value.trim();
+    if (!/^[0-9a-f]{32}$/i.test(v)) { $("#spClient").focus(); $("#spClient").setCustomValidity("Een Client ID bestaat uit 32 tekens (cijfers en a-f)."); $("#spClient").reportValidity(); return; }
+    lsSet(SP_CLIENT_KEY, v); spToonFormulier();
+  };
+}
+function spToonFormulier() {
+  const nummers = spSelectie(), n = nummers.length;
+  if (!n) { spBody().innerHTML = `<p>Er staan geen nummers in je huidige selectie.</p>`; return; }
+  const keuzes = [25, 50, 100, 250, 500].filter(k => k < n);
+  const ingelogd = !!lsGet(SP_AUTH_KEY);
+  spBody().innerHTML = `
+    <label class="sp-veld">Naam van de playlist <input id="spNaam" value="${esc(spStandaardNaam())}"></label>
+    <label class="sp-veld">Welke nummers
+      <select id="spAantal">
+        ${keuzes.map(k => `<option value="${k}"${k === 50 ? " selected" : ""}>De eerste ${k}</option>`).join("")}
+        <option value="${n}"${n <= 50 ? " selected" : ""}>Alle ${nf.format(n)} nummers</option>
+      </select>
+    </label>
+    <p class="sp-uitleg">De nummers komen in dezelfde volgorde als in je lijst. De playlist is privé; je kunt ze in Spotify openbaar maken.
+      Elk nummer wordt op Spotify opgezocht, reken op ongeveer een minuut per 150 nummers (de tweede keer gaat het sneller).</p>
+    <div class="sp-acties">
+      <button class="sp-hoofd" id="spMaak">${ingelogd ? "Playlist maken" : "Inloggen bij Spotify en playlist maken"}</button>
+      <button class="sp-link" id="spAnders">Andere Client ID</button>
+    </div>`;
+  $("#spAnders").onclick = () => { lsSet(SP_CLIENT_KEY, null); lsSet(SP_AUTH_KEY, null); spToonInstellen(); };
+  $("#spMaak").onclick = async () => {
+    const wacht = { naam: $("#spNaam").value.trim() || spStandaardNaam(), nummers: nummers.slice(0, +$("#spAantal").value) };
+    if (!(await spAccess())) { spBody().innerHTML = `<p id="spVoortgang">Doorsturen naar Spotify…</p>`; return spInloggen(wacht); }
+    spUitvoeren(wacht);
+  };
+}
+async function spUitvoeren({ naam, nummers }) {
+  spStop = false;
+  spBody().innerHTML = `<p id="spVoortgang">Bezig…</p><div class="sp-acties"><button class="sp-link" id="spAnnuleer">Stoppen</button></div>`;
+  $("#spAnnuleer").onclick = () => { spStop = true; };
+  try {
+    const uris = [], gezien = new Set(), niet = [];
+    for (let i = 0; i < nummers.length; i++) {
+      const [a, t] = nummers[i];
+      spVoortgang(`Nummers zoeken op Spotify: ${i + 1} van ${nummers.length}…`);
+      const u = await spZoek(a, t);
+      if (!u) niet.push(`${a} – ${t}`);
+      else if (!gezien.has(u)) { gezien.add(u); uris.push(u); }
+    }
+    if (!uris.length) throw new Error("niets");
+    spVoortgang("Playlist aanmaken…");
+    const pl = await sp("POST", "/me/playlists", { name: naam.slice(0, 100), public: false, description: "Gemaakt met Gedraaid, de playlists van de VRT-radio." });
+    for (let i = 0; i < uris.length; i += 100) {
+      spVoortgang(`Nummers toevoegen: ${Math.min(i + 100, uris.length)} van ${uris.length}…`);
+      await sp("POST", `/playlists/${pl.id}/items`, { uris: uris.slice(i, i + 100) });
+    }
+    spBody().innerHTML = `
+      <p class="sp-ok">✓ Playlist <b>${esc(naam)}</b> gemaakt met ${nf.format(uris.length)} nummers.</p>
+      <div class="sp-acties">
+        <a class="sp-hoofd" href="spotify:playlist:${esc(pl.id)}">♫ Openen in de Spotify-app</a>
+        <a class="sp-link" href="https://open.spotify.com/playlist/${esc(pl.id)}" target="_blank" rel="noopener">Openen in de browser</a>
+      </div>
+      ${niet.length ? `<details><summary>${niet.length} ${niet.length === 1 ? "nummer" : "nummers"} niet gevonden op Spotify</summary><ul>${niet.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}`;
+  } catch (e) {
+    const m = e.message;
+    spBody().innerHTML = `<p class="sp-fout">${
+      m === "gestopt" ? "Gestopt. Er werd geen playlist aangemaakt." :
+      m === "niets" ? "Geen enkel nummer gevonden op Spotify." :
+      m === "login" ? "Je bent niet (meer) ingelogd bij Spotify. Probeer opnieuw." :
+      m === "verboden" ? "Spotify weigert dit (403). Controleer in je Spotify-app bij <b>User Management</b> dat je eigen Spotify-account (e-mailadres) toegevoegd is, en dat je Premium hebt." :
+      m === "druk" ? "Spotify is te druk of je hebt het maximum voor vandaag bereikt. Probeer het later opnieuw." :
+      "Er ging iets mis bij Spotify (" + esc(m) + "). Probeer het opnieuw."}</p>
+      <div class="sp-acties"><button class="sp-hoofd" id="spOpnieuw">Terug</button></div>`;
+    $("#spOpnieuw").onclick = spToonFormulier;
+  }
+}
+function spOpen() {
+  $("#spDlg").showModal();
+  if (!lsGet(SP_CLIENT_KEY)) spToonInstellen(); else spToonFormulier();
+}
+// Terug van het inloggen bij Spotify: code inwisselen en verdergaan
+async function spStart() {
+  const q = new URLSearchParams(location.search);
+  if (!q.has("code") && !q.has("error")) return;
+  history.replaceState(null, "", SP_REDIRECT);
+  const wacht = JSON.parse(sessionStorage.getItem("sp-wacht") || "null");
+  const filters = JSON.parse(sessionStorage.getItem("sp-filters") || "null");
+  sessionStorage.removeItem("sp-wacht"); sessionStorage.removeItem("sp-filters");
+  if (filters) {   // dezelfde selectie als vóór het inloggen
+    Object.assign(state, filters);
+    $(".search").value = state.q; $("#fZender").value = state.zender; $("#fProg").value = state.prog;
+    $("#fPeriode").value = state.periode; $("#fVan").value = state.van || ""; $("#fTot").value = state.tot || "";
+    if ($("#fPl")) $("#fPl").value = state.pl || "";
+    document.querySelectorAll("[data-view]").forEach(x => x.setAttribute("aria-pressed", x.dataset.view === state.view));
+    render();
+  }
+  $("#spDlg").showModal();
+  if (q.get("error") || q.get("state") !== sessionStorage.getItem("sp-state")) {
+    spBody().innerHTML = `<p class="sp-fout">Inloggen bij Spotify is niet gelukt${q.get("error") === "access_denied" ? " (je gaf geen toestemming)" : ""}.</p>`;
+    return;
+  }
+  try {
+    spBody().innerHTML = `<p id="spVoortgang">Inloggen bij Spotify…</p>`;
+    await spToken({ grant_type: "authorization_code", code: q.get("code"), redirect_uri: SP_REDIRECT, code_verifier: sessionStorage.getItem("sp-verifier") });
+    if (wacht) spUitvoeren(wacht); else spToonFormulier();
+  } catch (e) {
+    spBody().innerHTML = `<p class="sp-fout">Inloggen bij Spotify is niet gelukt (${esc(e.message)}). Controleer of de Redirect URI in je Spotify-app exact <b>${esc(SP_REDIRECT)}</b> is.</p>`;
+  }
+}
+$("#spBtn").onclick = spOpen;
+$("#spClose").onclick = () => $("#spDlg").close();
+$("#spDlg").addEventListener("close", () => { spStop = true; });
 </script>
 </body>
 </html>
