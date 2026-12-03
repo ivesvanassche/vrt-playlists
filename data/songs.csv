@@ -6,7 +6,7 @@ keer,artiest,titel,eerste,laatste,zenders
 36,Stella Lefty,Boston,2026-11-25 16:06,2026-12-03 17:12,"mnm,radio2-vlaams-brabant"
 35,Aaron Blommaert,Hoe Is Het Zover Kunnen Komen?,2026-11-25 10:09,2026-12-03 18:19,"mnm,radio-bene,radio2-vlaams-brabant"
 35,Sienna Spiro,Great Expectation,2026-11-25 21:14,2026-12-03 17:10,"mnm,radio2-vlaams-brabant,studio-brussel"
-31,Used & Judith,I Found You,2026-11-25 20:07,2026-12-03 15:28,"mnm,studio-brussel"
+32,Used & Judith,I Found You,2026-11-25 20:07,2026-12-03 21:51,"mnm,studio-brussel"
 30,Jamie Miller,Babydoll,2026-11-26 10:03,2026-12-03 18:04,"mnm,radio2-vlaams-brabant"
 28,Pommelien Thijs,Onomatopee,2026-11-25 09:43,2026-12-03 20:33,"mnm,radio2-vlaams-brabant"
 28,Zwangere Guy & Sef,Traantjes,2026-11-27 14:21,2026-12-03 20:21,"radio1,radio2-vlaams-brabant,studio-brussel"
@@ -14,11 +14,11 @@ keer,artiest,titel,eerste,laatste,zenders
 25,Bart Peeters,In Mijn Hart (& In Mijn Ziel),2026-11-25 14:49,2026-12-03 14:22,"radio-bene,radio1,radio2-vlaams-brabant"
 24,Katseye,Animal,2026-11-26 08:05,2026-12-03 20:19,"mnm,radio2-vlaams-brabant"
 24,Shakira X Burna Boy,Dai Dai,2026-11-25 17:53,2026-12-03 15:25,"mnm,radio2-vlaams-brabant"
+23,Adéla,Ain't In La,2026-11-26 06:09,2026-12-03 21:09,"mnm,studio-brussel"
 23,Metejoor,Pas Als Het Over Is,2026-11-26 18:35,2026-12-03 19:39,"mnm,radio-bene,radio2-vlaams-brabant"
 23,Anotr Feat. 54 Ultra,Talk To You,2026-11-25 17:29,2026-12-03 14:45,"mnm,studio-brussel"
 23,Justė Feat. Sam Harper,Just A Little,2026-11-25 10:25,2026-12-03 12:55,mnm
 22,Alex Warren,Emerald Eyes,2026-11-25 11:05,2026-12-03 20:45,"mnm,radio2-vlaams-brabant"
-22,Adéla,Ain't In La,2026-11-26 06:09,2026-12-03 18:29,"mnm,studio-brussel"
 22,Taylor Swift,Patient Zero,2026-11-25 10:31,2026-12-03 16:20,"mnm,radio2-vlaams-brabant"
 22,Cameron Whitcomb,Kingdom Of Fear,2026-11-26 12:43,2026-12-03 13:24,"mnm,radio2-vlaams-brabant"
 21,Suzan & Freek,Pijnstiller,2026-11-25 21:49,2026-12-03 18:14,"mnm,radio-bene,radio2-vlaams-brabant"
@@ -77,6 +77,7 @@ keer,artiest,titel,eerste,laatste,zenders
 9,Angèle,Au Revoir,2026-11-25 10:51,2026-12-02 10:51,"mnm,studio-brussel"
 9,The War On Drugs,Who's That,2026-11-28 09:07,2026-12-02 09:36,"radio1,studio-brussel"
 9,Pyo & The Haunted Youth,Midnight Sunlight,2026-11-27 18:06,2026-12-01 15:33,studio-brussel
+8,Bluai,Make A Living,2026-11-25 17:53,2026-12-03 21:07,"radio1,studio-brussel"
 8,Raye,Where Is My Husband!,2026-11-25 19:14,2026-12-03 20:08,"mnm,studio-brussel"
 8,Ofenbach & Norma Jean Martine,Set Me Free (hangin' On),2026-12-01 07:23,2026-12-03 18:22,mnm
 8,Coldplay,Viva La Vida,2026-11-27 17:28,2026-12-03 16:29,"mnm,radio-bene,radio2-vlaams-brabant,studio-brussel,tijdloze"
@@ -92,13 +93,14 @@ keer,artiest,titel,eerste,laatste,zenders
 8,Gert & James,Madiwodo,2026-11-25 19:43,2026-12-02 17:40,"mnm,radio-bene,radio2-vlaams-brabant"
 8,Clouseau,Nobelprijs,2026-11-27 11:22,2026-12-02 13:26,"mnm,radio-bene,radio2-vlaams-brabant,studio-brussel"
 8,Stromae,Alors On Danse,2026-11-25 17:44,2026-12-02 09:57,"mnm,radio1,radio2-vlaams-brabant,tijdloze"
+7,Aili & Orson,Keitai,2026-11-25 20:55,2026-12-03 21:16,"radio1,studio-brussel"
+7,Sombr,Homewrecker,2026-11-25 09:46,2026-12-03 21:03,"mnm,radio2-vlaams-brabant,studio-brussel"
 7,Sabrina Carpenter,Manchild,2026-11-27 09:13,2026-12-03 20:42,"mnm,radio2-vlaams-brabant"
 7,Chris Lorenzo & Chromeo,Fancy Footwork,2026-11-27 18:32,2026-12-03 20:30,studio-brussel
 7,Cleymans & Van Geel,Boven,2026-11-28 07:53,2026-12-03 19:28,"radio-bene,radio2-vlaams-brabant"
 7,Billie Eilish,Birds Of A Feather,2026-11-26 17:36,2026-12-03 18:10,"mnm,radio2-vlaams-brabant"
 7,Bazart,Begin Opnieuw,2026-11-27 18:15,2026-12-03 17:13,"mnm,radio2-vlaams-brabant,studio-brussel"
 7,Stan Van Samang,Ik Hou Van Jou (live Op De Eregalerij 2026),2026-11-25 14:06,2026-12-03 15:06,"radio-bene,radio2-vlaams-brabant"
-7,Bluai,Make A Living,2026-11-25 17:53,2026-12-03 13:50,"radio1,studio-brussel"
 7,The Weeknd,Blinding Lights,2026-11-25 11:15,2026-12-03 13:19,"mnm,radio2-vlaams-brabant"
 7,Inxs,Suicide Blonde,2026-11-27 03:59,2026-12-03 13:14,"radio2-vlaams-brabant,studio-brussel,tijdloze"
 7,Yann Gaudeuille,Babylon,2026-11-28 11:41,2026-12-03 13:07,studio-brussel
@@ -148,7 +150,6 @@ keer,artiest,titel,eerste,laatste,zenders
 6,Editors,Papillon,2026-11-30 07:41,2026-12-03 06:47,"mnm,studio-brussel,tijdloze"
 6,Olivia Dean,Man I Need,2026-11-30 01:36,2026-12-03 05:03,"mnm,radio2-vlaams-brabant,studio-brussel"
 6,Teddybear,Le Plus Beau,2026-11-26 10:36,2026-12-03 04:33,radio1
-6,Sombr,Homewrecker,2026-11-25 09:46,2026-12-03 03:36,"mnm,radio2-vlaams-brabant"
 6,Mika,Grace Kelly,2026-11-27 14:03,2026-12-03 03:14,"mnm,radio1,radio2-vlaams-brabant,studio-brussel"
 6,Lous And The Yakuza Feat. Suki Waterhouse,Close My Eyes,2026-11-25 16:18,2026-12-03 03:10,"radio1,studio-brussel"
 6,Purple Disco Machine & The Magician,All My Life,2026-11-26 08:49,2026-12-03 02:28,"mnm,studio-brussel"
@@ -169,7 +170,6 @@ keer,artiest,titel,eerste,laatste,zenders
 6,K3,De Zomer Van Oya Lélé,2026-11-27 10:49,2026-12-02 09:22,"mnm,radio2-vlaams-brabant"
 6,Sietepè,Condiciones Del Bembé,2026-11-28 10:15,2026-12-02 04:34,radio1
 6,K.zia,Forcefield,2026-11-26 14:47,2026-12-02 02:38,radio1
-6,Aili & Orson,Keitai,2026-11-25 20:55,2026-12-01 22:41,"radio1,studio-brussel"
 6,Wannes Cappelle,Vleugels,2026-11-25 15:53,2026-12-01 21:50,"radio1,radio2-vlaams-brabant"
 6,Isabel Usher Feat. Kraantje Pappie,Spijt Komt Later,2026-11-26 19:51,2026-12-01 20:53,"mnm,studio-brussel"
 6,Pharrell Williams,Happy,2026-11-25 14:42,2026-12-01 14:26,"mnm,radio2-vlaams-brabant,studio-brussel,tijdloze"
@@ -260,6 +260,10 @@ keer,artiest,titel,eerste,laatste,zenders
 5,Elvis Presley,It's Now Or Never,2026-11-28 13:47,2026-11-30 12:14,"radio-bene,radio2-vlaams-brabant,studio-brussel"
 5,Meltheads,Oorlog In Mij,2026-11-27 11:28,2026-11-30 02:08,"radio1,radio2-vlaams-brabant,studio-brussel"
 5,Antonio Vivaldi | Uitvoerder: Janine Jansen (viool) Ensemble,De Vier Seizoenen: Concerto In F Rv297 De Winter,2026-11-28 10:35,2026-11-28 11:23,klara
+4,Bianca Steck,Chasing The Past,2026-11-29 05:16,2026-12-03 21:42,radio1
+4,Issah,Baddies In Belgica,2026-11-30 02:21,2026-12-03 21:36,"radio2-vlaams-brabant,studio-brussel"
+4,Tame Impala,The Less I Know The Better,2026-11-27 06:41,2026-12-03 21:25,"mnm,studio-brussel,tijdloze"
+4,Aghogho,Bold In Mystery,2026-11-30 20:20,2026-12-03 21:10,radio1
 4,Uwase,Bloom,2026-11-25 19:21,2026-12-03 20:53,radio1
 4,Yann Gaudeuille,I'll Be Right Back,2026-11-27 19:03,2026-12-03 20:02,radio1
 4,Slayyyter,I Think He's Got A Girl,2026-11-30 19:34,2026-12-03 19:47,studio-brussel
@@ -415,6 +419,7 @@ keer,artiest,titel,eerste,laatste,zenders
 4,Texas,Black Eyed Boy,2026-11-27 18:07,2026-11-30 10:04,"radio1,radio2-vlaams-brabant,studio-brussel"
 4,Metejoor,Nooduitgang,2026-11-25 19:11,2026-11-30 03:10,radio2-vlaams-brabant
 4,Hildegard Von Bingen | Uitvoerder: Psallentes O.l.v. Hendrik Vanden Abeele,Spiritui Sancto Honor Sit,2026-11-28 10:24,2026-11-28 11:23,klara
+3,Sienna Spiro,Die On This Hill,2026-12-01 07:19,2026-12-03 21:54,"mnm,studio-brussel"
 3,Cher,Believe,2026-11-26 12:30,2026-12-03 20:51,"mnm,radio2-vlaams-brabant"
 3,Madra Salach,Searrach,2026-11-30 19:30,2026-12-03 20:42,studio-brussel
 3,Willy Sommers & Wendy Van Wanten,Kijk Eens Diep In Mijn Ogen,2026-12-01 11:04,2026-12-03 20:25,"mnm,radio-bene"
@@ -563,7 +568,6 @@ keer,artiest,titel,eerste,laatste,zenders
 3,Toots Thielemans,Bluesette,2026-11-26 20:25,2026-12-02 22:11,"radio-bene,radio1,studio-brussel"
 3,Camille Yembe,Rien À Fêter,2026-11-27 13:49,2026-12-02 21:56,radio1
 3,Cyndi Lauper,Time After Time,2026-11-27 04:17,2026-12-02 21:48,"radio-bene,radio2-vlaams-brabant,tijdloze"
-3,Issah,Baddies In Belgica,2026-11-30 02:21,2026-12-02 21:24,"radio2-vlaams-brabant,studio-brussel"
 3,D'angelo & Slingbaum,Kamikazi,2026-11-27 18:43,2026-12-02 20:57,radio1
 3,Sex Pistols,God Save The Queen,2026-12-01 07:45,2026-12-02 20:55,tijdloze
 3,Mrcy Feat. Yazmin Lacey,Better Days,2026-11-27 20:57,2026-12-02 20:45,radio1
@@ -575,7 +579,6 @@ keer,artiest,titel,eerste,laatste,zenders
 3,Stef Bos,100 Levens,2026-12-01 00:29,2026-12-02 19:50,"radio-bene,radio2-vlaams-brabant"
 3,Irepelusa,Bruja,2026-11-26 13:41,2026-12-02 19:47,radio1
 3,Doe Maar,De Bom,2026-11-26 10:56,2026-12-02 19:43,"radio-bene,radio2-vlaams-brabant"
-3,Aghogho,Bold In Mystery,2026-11-30 20:20,2026-12-02 19:40,radio1
 3,Elton John & Kiki Dee,Don't Go Breaking My Heart,2026-11-27 06:36,2026-12-02 19:38,"radio-bene,radio2-vlaams-brabant"
 3,Nubiyan Twist Feat. Eniola,Homecoming,2026-11-27 19:32,2026-12-02 19:19,radio1
 3,Suzan & Freek,Niemand,2026-11-26 11:13,2026-12-02 19:15,radio2-vlaams-brabant
@@ -681,7 +684,6 @@ keer,artiest,titel,eerste,laatste,zenders
 3,Dua Lipa,Training Season,2026-11-30 14:08,2026-12-01 20:59,mnm
 3,Roy Orbison,You Got It,2026-11-27 04:37,2026-12-01 20:56,"radio2-vlaams-brabant,tijdloze"
 3,Margriet Hermans,Een Vriend,2026-11-28 13:44,2026-12-01 20:45,"radio-bene,radio2-vlaams-brabant"
-3,Bianca Steck,Chasing The Past,2026-11-29 05:16,2026-12-01 20:41,radio1
 3,Take That,Back For Good,2026-11-27 16:49,2026-12-01 20:38,radio2-vlaams-brabant
 3,Elton John,Your Song,2026-11-27 13:21,2026-12-01 20:37,"radio-bene,radio2-vlaams-brabant,tijdloze"
 3,Kim Carnes,Bette Davis Eyes,2026-11-26 19:02,2026-12-01 20:33,"radio-bene,studio-brussel,tijdloze"
@@ -810,10 +812,12 @@ keer,artiest,titel,eerste,laatste,zenders
 3,Oasis,Champagne Supernova,2026-11-27 12:50,2026-11-28 09:23,"studio-brussel,tijdloze"
 3,Guus Meeuwis & Vagant,Het Is Een Nacht,2026-11-26 10:27,2026-11-28 09:18,"radio-bene,radio2-vlaams-brabant"
 3,Mama's Jasje,Als De Dag Van Toen,2026-11-25 15:11,2026-11-28 09:11,"radio-bene,radio2-vlaams-brabant"
-3,Tame Impala,The Less I Know The Better,2026-11-27 06:41,2026-11-28 04:33,"mnm,studio-brussel,tijdloze"
 3,Harry Styles,Watermelon Sugar,2026-11-26 06:42,2026-11-28 02:59,"mnm,radio2-vlaams-brabant"
 3,Van Halen,Jump,2026-11-27 14:35,2026-11-27 15:12,"mnm,studio-brussel,tijdloze"
 3,George Michael,Careless Whisper,2026-11-27 07:20,2026-11-27 10:54,"radio-bene,studio-brussel,tijdloze"
+2,Goose,Synrise,2026-12-03 14:02,2026-12-03 21:38,"radio1,tijdloze"
+2,Bleech 9:3,Ceiling,2026-12-02 20:39,2026-12-03 21:32,studio-brussel
+2,Metal Molly,Orange,2026-12-02 22:44,2026-12-03 21:03,"radio1,tijdloze"
 2,Angèle,On Verra,2026-11-27 19:54,2026-12-03 20:55,radio1
 2,Eosine,Limewood,2026-12-01 22:25,2026-12-03 20:55,studio-brussel
 2,Pitou,Pirate,2026-12-01 19:41,2026-12-03 20:50,radio1
@@ -821,6 +825,7 @@ keer,artiest,titel,eerste,laatste,zenders
 2,Ezra Collective,Someday,2026-11-25 19:53,2026-12-03 20:20,radio1
 2,Leon Bridges,Illusion,2026-12-02 20:32,2026-12-03 20:17,radio1
 2,Sean Paul,Get Busy,2026-11-25 14:12,2026-12-03 20:16,"mnm,radio1"
+2,Benjamin Britten | Uitvoerder: Lore Binon (sopraan) Boho Strings O.l.v. David Ramael,Les Illuminations Op. 18,2026-12-03 20:00,2026-12-03 20:06,klara
 2,Nia Archives,So Tell Me,2026-11-27 14:15,2026-12-03 20:03,"radio1,studio-brussel"
 2,Phoebe Bridgers,Motion Sickness,2026-12-01 14:25,2026-12-03 19:35,"radio1,studio-brussel"
 2,Raymond Van Het Groenewoud,"Hallelujah, Ze Is Van Mij",2026-11-26 20:17,2026-12-03 19:33,"radio-bene,radio2-vlaams-brabant"
@@ -1096,7 +1101,6 @@ keer,artiest,titel,eerste,laatste,zenders
 2,The Alan Parsons Project,Eye In The Sky,2026-11-29 01:34,2026-12-02 18:41,"radio-bene,radio1"
 2,Kettama,It Gets Better,2026-11-27 19:27,2026-12-02 18:38,studio-brussel
 2,Berre,Happier,2026-12-02 15:42,2026-12-02 18:17,"mnm,radio2-vlaams-brabant"
-2,Sienna Spiro,Die On This Hill,2026-12-01 07:19,2026-12-02 18:12,mnm
 2,Mama's Jasje,Paradijs Op Aarde,2026-12-02 10:30,2026-12-02 18:06,"radio-bene,radio2-vlaams-brabant"
 2,The Cure,A Forest,2026-11-27 03:25,2026-12-02 18:03,tijdloze
 2,Vanessa Amorosi,Absolutely Everybody,2026-11-27 18:50,2026-12-02 17:51,radio2-vlaams-brabant
@@ -1856,16 +1860,34 @@ keer,artiest,titel,eerste,laatste,zenders
 2,Richard Strauss | Uitvoerder: Alena Baeva (viool) Deutsche Kammerphilharmonie Bremen O.l.v. Paavo Järvi,Concerto In D Voor Viool En Orkest Op.8: 3.finale: Rondo (presto),2026-11-25 19:16,2026-11-26 06:31,klara
 2,Pommelien Thijs,Ongewoon (live),2026-11-25 18:46,2026-11-25 18:47,mnm
 2,Dermot Kennedy,Power Over Me,2026-11-25 15:44,2026-11-25 15:47,radio2-vlaams-brabant
+1,Matthew Herbert | Uitvoerder: Matthew Herbert,Buried,2026-12-03 22:00,2026-12-03 22:00,klara
+1,Dominic Fike,Babydoll,2026-12-03 21:58,2026-12-03 21:58,studio-brussel
+1,Absynthe Minded,Heaven Knows,2026-12-03 21:57,2026-12-03 21:57,radio1
+1,Jennifur,In The Sun,2026-12-03 21:53,2026-12-03 21:53,radio1
+1,K.zia,Hold Of Me,2026-12-03 21:50,2026-12-03 21:50,radio1
+1,Flip Kowlier,Angelo En Angelique,2026-12-03 21:45,2026-12-03 21:45,radio1
+1,Steve Lacy,Oh Yeah?,2026-12-03 21:43,2026-12-03 21:43,studio-brussel
+1,Malcolm Todd,Earrings,2026-12-03 21:41,2026-12-03 21:41,studio-brussel
+1,Noa Lee,Lights,2026-12-03 21:35,2026-12-03 21:35,radio1
+1,Aurélie Dorzée & Tom Theuns,La Nonchalante,2026-12-03 21:31,2026-12-03 21:31,radio1
+1,Antonio Bazzini | Uitvoerder: Gil Shaham (viool) Jonathan Feldman (piano),La Ronde Des Lutins,2026-12-03 21:30,2026-12-03 21:30,klara
+1,Rumbaristas Feat. Amparo Sanchez,La Vida Bella,2026-12-03 21:28,2026-12-03 21:28,radio1
+1,Daau,A Funny Little Feeling,2026-12-03 21:24,2026-12-03 21:24,radio1
+1,Claude Debussy/arr.karl Lenski | Uitvoerder: Toon Fret (fluit) Veronika Iltchenko (piano),Bilitis: 3.pour Que La Nuit Soit Propice-4.pour La Danseuse Aux Crotales-5.pour L'egyptienne,2026-12-03 21:22,2026-12-03 21:22,klara
+1,Ciska Ciska,Sweet Sixteen,2026-12-03 21:20,2026-12-03 21:20,radio1
+1,Angine De Poitrine,Fabienk,2026-12-03 21:19,2026-12-03 21:19,studio-brussel
+1,Warhaus Feat. Sylvie Kreusch,Popcorn,2026-12-03 21:13,2026-12-03 21:13,radio1
+1,Benjamin Britten | Uitvoerder: Ilker Arcayürek (tenor) David Fernandez Alonso (hoorn) Boho Strings O.l.v. David Ramael,"Serenade Voor Tenor, Hoorn En Strijkers Op. 31",2026-12-03 21:04,2026-12-03 21:04,klara
 1,Gebroeders Ko,Boten Anna,2026-12-03 20:58,2026-12-03 20:58,mnm
 1,Enrico Onofri (viool) Il Giardino Armonico,De Vier Seizoenen: Concerto In E Rv269 De Lente,2026-12-03 20:57,2026-12-03 20:57,mnm
 1,Peter Gabriel,Till Your Mind Is Shining (bright-side Mix),2026-12-03 20:38,2026-12-03 20:38,radio1
 1,Nausca Feat. Indigo Sparke,Story Of The Whale,2026-12-03 20:33,2026-12-03 20:33,radio1
+1,Benjamin Britten | Uitvoerder: Boho Strings O.l.v. David Ramael,Variations On A Theme Of Frank Bridge,2026-12-03 20:32,2026-12-03 20:32,klara
 1,Skepta,Currency [explicit],2026-12-03 20:27,2026-12-03 20:27,studio-brussel
 1,Jessie Ware,I Could Get Used To This,2026-12-03 20:25,2026-12-03 20:25,radio1
 1,Violet Grohl,Bug In The Cake,2026-12-03 20:24,2026-12-03 20:24,studio-brussel
 1,Emma Ogier,Baby Don't Hurt Me,2026-12-03 20:07,2026-12-03 20:07,studio-brussel
 1,Chaka Khan,Chakzilla,2026-12-03 20:06,2026-12-03 20:06,radio1
-1,Benjamin Britten | Uitvoerder: Lore Binon (sopraan) Boho Strings O.l.v. David Ramael,Les Illuminations Op. 18,2026-12-03 20:00,2026-12-03 20:00,klara
 1,Philippe Robrecht,Onder De Sterren En De Maan,2026-12-03 19:58,2026-12-03 19:58,radio-bene
 1,Dj Antoine Vs. Timati Feat. Kalenna,Welcome To St. Tropez,2026-12-03 19:57,2026-12-03 19:57,mnm
 1,Leenalchi,Bird,2026-12-03 19:56,2026-12-03 19:56,radio1
@@ -2063,7 +2085,6 @@ keer,artiest,titel,eerste,laatste,zenders
 1,Cornershop,Brimful Of Asha,2026-12-03 14:04,2026-12-03 14:04,radio1
 1,Millie,My Boy Lollipop,2026-12-03 14:03,2026-12-03 14:03,radio-bene
 1,Fisher,Losing It,2026-12-03 14:02,2026-12-03 14:02,studio-brussel
-1,Goose,Synrise,2026-12-03 14:02,2026-12-03 14:02,tijdloze
 1,Arcade Fire,Wake Up,2026-12-03 13:54,2026-12-03 13:54,tijdloze
 1,Cleymans & Van Geel,Olivia,2026-12-03 13:54,2026-12-03 13:54,radio-bene
 1,Joseph Jongen | Uitvoerder: Philippe Graffin (viool) De Filharmonie O.l.v. Martyn Brabbins,Fantasia In E Voor Viool En Orkest Op.12,2026-12-03 13:53,2026-12-03 13:53,klara
@@ -2546,7 +2567,6 @@ keer,artiest,titel,eerste,laatste,zenders
 1,Jacques Dutronc,"Mini, Mini, Mini",2026-12-02 22:49,2026-12-02 22:49,radio-bene
 1,Martin Tingvall | Uitvoerder: Tingvall Trio,Shadows,2026-12-02 22:47,2026-12-02 22:47,klara
 1,Ub40,Red Red Wine,2026-12-02 22:46,2026-12-02 22:46,radio-bene
-1,Metal Molly,Orange,2026-12-02 22:44,2026-12-02 22:44,tijdloze
 1,Jan-sebastiaan Degeyter | Uitvoerder: Michel Mast (tenorsaxofoon) Jan-sebastiaan Degeyter (gitaar) Eline Duerinck (cello) Cyrille Obermüller (contrabas) Marcos Della Rocha (drums) Laughing Bastards,Calliope,2026-12-02 22:42,2026-12-02 22:42,klara
 1,Vader Abraham,'t Kleine Café Aan De Haven,2026-12-02 22:42,2026-12-02 22:42,radio-bene
 1,Hamza,No Promo,2026-12-02 22:40,2026-12-02 22:40,studio-brussel
@@ -2659,7 +2679,6 @@ keer,artiest,titel,eerste,laatste,zenders
 1,Splinter,Open Einde,2026-12-02 20:42,2026-12-02 20:42,radio2-vlaams-brabant
 1,English Teacher | Uitvoerder: The Unthanks And Friends With The Royal Northern Sinfonia,Albatross,2026-12-02 20:42,2026-12-02 20:42,klara
 1,Anouk,Michel,2026-12-02 20:41,2026-12-02 20:41,tijdloze
-1,Bleech 9:3,Ceiling,2026-12-02 20:39,2026-12-02 20:39,studio-brussel
 1,Charlie Puth,See You Again (no Rap),2026-12-02 20:38,2026-12-02 20:38,radio2-vlaams-brabant
 1,The Flowerpot Men,Let's Go To San Francisco,2026-12-02 20:36,2026-12-02 20:36,radio-bene
 1,Trad. | Uitvoerder: The Unthanks And Friends With The Royal Northern Sinfonia,Madam,2026-12-02 20:36,2026-12-02 20:36,klara
