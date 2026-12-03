@@ -849,13 +849,14 @@ async function spUitvoeren({ naam, nummers }) {
   spBody().innerHTML = `<p id="spVoortgang">Bezig…</p><div class="sp-acties"><button class="sp-link" id="spAnnuleer">Stoppen</button></div>`;
   $("#spAnnuleer").onclick = () => { spStop = true; };
   try {
-    const uris = [], gezien = new Set(), niet = [];
+    const uris = [], gezien = new Map(), niet = [], dubbel = [];
     for (let i = 0; i < nummers.length; i++) {
       const [a, t] = nummers[i];
       spVoortgang(`Nummers zoeken op Spotify: ${i + 1} van ${nummers.length}…`);
       const u = await spZoek(a, t);
       if (!u) niet.push(`${a} – ${t}`);
-      else if (!gezien.has(u)) { gezien.add(u); uris.push(u); }
+      else if (gezien.has(u)) dubbel.push([`${a} – ${t}`, gezien.get(u)]);   // zelfde Spotify-nummer als een eerder nummer
+      else { gezien.set(u, `${a} – ${t}`); uris.push(u); }
     }
     if (!uris.length) throw new Error("niets");
     spVoortgang("Playlist aanmaken…");
@@ -870,7 +871,9 @@ async function spUitvoeren({ naam, nummers }) {
         <a class="sp-hoofd" href="spotify:playlist:${esc(pl.id)}">♫ Openen in de Spotify-app</a>
         <a class="sp-link" href="https://open.spotify.com/playlist/${esc(pl.id)}" target="_blank" rel="noopener">Openen in de browser</a>
       </div>
-      ${niet.length ? `<details><summary>${niet.length} ${niet.length === 1 ? "nummer" : "nummers"} niet gevonden op Spotify</summary><ul>${niet.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}`;
+      ${niet.length ? `<details open><summary>${niet.length} ${niet.length === 1 ? "nummer" : "nummers"} niet gevonden op Spotify</summary><ul>${niet.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}
+      ${dubbel.length ? `<details open><summary>${dubbel.length} ${dubbel.length === 1 ? "nummer" : "nummers"} overgeslagen: Spotify gaf hetzelfde nummer als een ander uit je lijst</summary><ul>${dubbel.map(([x, y]) => `<li>${esc(x)} <span class="sp-uitleg">(zelfde als ${esc(y)})</span></li>`).join("")}</ul></details>` : ""}
+      ${niet.length || dubbel.length ? `<p class="sp-uitleg">Van de ${nf.format(nummers.length)} nummers in je selectie staan er ${nf.format(uris.length)} in de playlist.</p>` : ""}`;
   } catch (e) {
     const m = e.message;
     spBody().innerHTML = `<p class="sp-fout">${
