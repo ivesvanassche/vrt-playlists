@@ -74,6 +74,8 @@ select { cursor: pointer; max-width: 15rem; }
 .count { margin-left: auto; color: var(--muted); font-size: .88rem; }
 .spbtn { font: 600 .85rem/1 "Instrument Sans", sans-serif; color: #fff; background: #1a8f4c; border: 0; border-radius: 999px; padding: .55rem .95rem; cursor: pointer; }
 .spbtn:hover { background: #157a40; }
+.xlbtn { font: 600 .85rem/1 "Instrument Sans", sans-serif; color: #fff; background: #1d6f42; border: 0; border-radius: 999px; padding: .55rem .95rem; cursor: pointer; }
+.xlbtn:hover { background: #185c37; }
 #spBody p { margin: 0; }
 .sp-code { font: 600 .9rem/1.4 ui-monospace, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: .5rem .7rem; user-select: all; word-break: break-all; }
 .sp-veld { display: grid; gap: .35rem; font-weight: 600; font-size: .92rem; }
@@ -229,6 +231,7 @@ footer #foot { flex-basis: 100%; }
       <button class="reset" id="fReset" hidden>Filters wissen</button>
       <span class="count" id="fCount"></span>
       <button class="spbtn" id="spBtn" title="Maak een Spotify-playlist van de nummers die je nu ziet">♫ Spotify-playlist van deze selectie</button>
+      <button class="xlbtn" id="xlBtn" title="Bewaar de nummers die je nu ziet als CSV-bestand voor Excel, in willekeurige volgorde">⬇ Export naar Excel</button>
     </div>
   </div>
 
@@ -951,6 +954,43 @@ async function spStart() {
   }
 }
 $("#spBtn").onclick = spOpen;
+
+/* ===================== Export naar Excel (CSV, willekeurige volgorde) ===================== */
+function exporteerCsv() {
+  const P = D.plays, idx = gefilterd();
+  // nummers in de huidige selectie (zelfde als de Spotify-knop), met hun telling binnen je filters
+  const uit = [], gezien = new Set();
+  const voeg = s => { if (!gezien.has(s)) { gezien.add(s); uit.push(s); } };
+  if (state.view === "songs") view.rows.forEach(r => voeg(r.s));
+  else if (state.view === "log") view.rows.forEach(i => voeg(P.s[i]));
+  else view.rows.forEach(r => [...r.songs].forEach(voeg));
+  if (!uit.length) { alert("Er staan geen nummers in je huidige selectie."); return; }
+  const tel = new Map();
+  for (const i of idx) {
+    const s = P.s[i]; if (!gezien.has(s)) continue;
+    const a = tel.get(s) || { n: 0, last: 0, z: new Set() };
+    a.n++; if (P.t[i] > a.last) a.last = P.t[i]; a.z.add(D.zenders[P.z[i]][1]);
+    tel.set(s, a);
+  }
+  // willekeurige volgorde (Fisher-Yates)
+  const r = new Uint32Array(uit.length); crypto.getRandomValues(r);
+  for (let i = uit.length - 1; i > 0; i--) { const j = r[i] % (i + 1); [uit[i], uit[j]] = [uit[j], uit[i]]; }
+  // Belgische Excel verwacht puntkomma's; het BOM-teken zorgt dat accenten goed getoond worden
+  const veld = v => { const t = String(v ?? ""); return /[";\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+  const kop = ["Artiest", "Titel", "Genre", "Keer gedraaid", "Laatst gedraaid", "Zenders"];
+  const lijnen = uit.map(s => {
+    const [art, tit] = D.songs[s], a = tel.get(s) || { n: 0, last: 0, z: new Set() };
+    return [art, tit, genresVan(s).join(", "), a.n, a.last ? fmtISO.format(toDate(a.last)) : "", [...a.z].sort().join(", ")].map(veld).join(";");
+  });
+  const csv = "\ufeff" + [kop.join(";"), ...lijnen].join("\r\n") + "\r\n";
+  const naam = spStandaardNaam().replace(/[\\/:*?"<>|]+/g, "").replace(/\s*·\s*/g, " - ").replace(/\s+/g, " ").trim();
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  link.download = `${naam} (${fmtISO.format(new Date())}).csv`;
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+$("#xlBtn").onclick = exporteerCsv;
 $("#spClose").onclick = () => $("#spDlg").close();
 $("#spDlg").addEventListener("close", () => { spStop = true; });
 </script>
