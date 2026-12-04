@@ -76,6 +76,8 @@ select { cursor: pointer; max-width: 15rem; }
 .spbtn:hover { background: #157a40; }
 .xlbtn { font: 600 .85rem/1 "Instrument Sans", sans-serif; color: #fff; background: #1d6f42; border: 0; border-radius: 999px; padding: .55rem .95rem; cursor: pointer; }
 .xlbtn:hover { background: #185c37; }
+.sp-hoofd.xl-hoofd { background: #1d6f42; }
+#xlDlg { width: min(34rem, 100vw - 1.5rem); }
 #spBody p { margin: 0; }
 .sp-code { font: 600 .9rem/1.4 ui-monospace, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: .5rem .7rem; user-select: all; word-break: break-all; }
 .sp-veld { display: grid; gap: .35rem; font-weight: 600; font-size: .92rem; }
@@ -247,6 +249,25 @@ footer #foot { flex-basis: 100%; }
     <span id="foot"></span>
   </footer>
 </div>
+
+<dialog id="xlDlg" aria-labelledby="xlTitle">
+  <div class="dlg-head">
+    <div><h2 id="xlTitle">Export naar Excel</h2><p>Van de nummers in je huidige selectie</p></div>
+    <button class="close" id="xlClose" aria-label="Sluiten">×</button>
+  </div>
+  <div class="dlg-body" id="xlBody">
+    <label class="sp-veld">Hoeveel nummers <select id="xlAantal"></select></label>
+    <label class="sp-veld">Volgorde
+      <select id="xlVolgorde">
+        <option value="lijst">Zoals de lijst</option>
+        <option value="schud">De eerste nummers, door elkaar</option>
+        <option value="random" selected>Willekeurig gekozen uit de hele selectie</option>
+      </select>
+    </label>
+    <p class="sp-uitleg" id="xlUitleg"></p>
+    <div class="sp-acties"><button class="sp-hoofd xl-hoofd" id="xlMaak">⬇ Bestand bewaren</button></div>
+  </div>
+</dialog>
 
 <dialog id="spDlg" aria-labelledby="spTitle">
   <div class="dlg-head">
@@ -955,42 +976,74 @@ async function spStart() {
 }
 $("#spBtn").onclick = spOpen;
 
-/* ===================== Export naar Excel (CSV, willekeurige volgorde) ===================== */
-function exporteerCsv() {
-  const P = D.plays, idx = gefilterd();
-  // nummers in de huidige selectie (zelfde als de Spotify-knop), met hun telling binnen je filters
-  const uit = [], gezien = new Set();
+/* ===================== Export naar Excel (CSV) ===================== */
+function xlSelectie() {
+  const P = D.plays, uit = [], gezien = new Set();
   const voeg = s => { if (!gezien.has(s)) { gezien.add(s); uit.push(s); } };
   if (state.view === "songs") view.rows.forEach(r => voeg(r.s));
   else if (state.view === "log") view.rows.forEach(i => voeg(P.s[i]));
   else view.rows.forEach(r => [...r.songs].forEach(voeg));
-  if (!uit.length) { alert("Er staan geen nummers in je huidige selectie."); return; }
-  const tel = new Map();
-  for (const i of idx) {
-    const s = P.s[i]; if (!gezien.has(s)) continue;
+  return uit;
+}
+function schud(lijst) {   // Fisher-Yates met echte willekeur
+  const r = new Uint32Array(lijst.length); crypto.getRandomValues(r);
+  for (let i = lijst.length - 1; i > 0; i--) { const j = r[i] % (i + 1); [lijst[i], lijst[j]] = [lijst[j], lijst[i]]; }
+  return lijst;
+}
+const XL_KEUZES = [25, 50, 100, 250, 500, 1000, 2000];
+function xlUitleg() {
+  const v = $("#xlVolgorde").value, n = $("#xlAantal").value, alles = n === $("#xlAantal").options[$("#xlAantal").options.length - 1].value;
+  $("#xlUitleg").textContent =
+    v === "lijst" ? (alles ? "Alle nummers, in dezelfde volgorde als je lijst." : `De eerste ${n} nummers van je lijst, in dezelfde volgorde.`) :
+    v === "schud" ? (alles ? "Alle nummers, door elkaar geschud." : `De eerste ${n} nummers van je lijst, door elkaar geschud.`) :
+    (alles ? "Alle nummers, door elkaar geschud." : `${n} nummers willekeurig gekozen uit je hele selectie, door elkaar.`);
+}
+function xlOpen() {
+  const n = xlSelectie().length;
+  if (!n) { alert("Er staan geen nummers in je huidige selectie."); return; }
+  const vorige = $("#xlAantal").value;
+  $("#xlAantal").innerHTML = XL_KEUZES.filter(k => k < n).map(k => `<option value="${k}">${nf.format(k)}</option>`).join("") +
+    `<option value="${n}">Alle ${nf.format(n)} nummers</option>`;
+  $("#xlAantal").value = [...$("#xlAantal").options].some(o => o.value === vorige) ? vorige : String(Math.min(100, n) === n ? n : 100);
+  if (!$("#xlAantal").value) $("#xlAantal").selectedIndex = $("#xlAantal").options.length - 1;
+  xlUitleg();
+  $("#xlDlg").showModal();
+}
+function exporteerCsv() {
+  const P = D.plays, idx = gefilterd(), alle = xlSelectie();
+  const aantal = Math.min(+$("#xlAantal").value || alle.length, alle.length), volgorde = $("#xlVolgorde").value;
+  const uit = volgorde === "lijst" ? alle.slice(0, aantal)
+            : volgorde === "schud" ? schud(alle.slice(0, aantal))
+            : schud(alle.slice()).slice(0, aantal);
+  const gekozen = new Set(uit), tel = new Map();
+  for (const i of idx) {   // telling binnen je filters
+    const s = P.s[i]; if (!gekozen.has(s)) continue;
     const a = tel.get(s) || { n: 0, last: 0, z: new Set() };
     a.n++; if (P.t[i] > a.last) a.last = P.t[i]; a.z.add(D.zenders[P.z[i]][1]);
     tel.set(s, a);
   }
-  // willekeurige volgorde (Fisher-Yates)
-  const r = new Uint32Array(uit.length); crypto.getRandomValues(r);
-  for (let i = uit.length - 1; i > 0; i--) { const j = r[i] % (i + 1); [uit[i], uit[j]] = [uit[j], uit[i]]; }
   // Belgische Excel verwacht puntkomma's; het BOM-teken zorgt dat accenten goed getoond worden
   const veld = v => { const t = String(v ?? ""); return /[";\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
-  const kop = ["Artiest", "Titel", "Genre", "Keer gedraaid", "Laatst gedraaid", "Zenders"];
-  const lijnen = uit.map(s => {
+  const kop = ["Nr", "Artiest", "Titel", "Genre", "Keer gedraaid", "Laatst gedraaid", "Zenders"];
+  const lijnen = uit.map((s, k) => {
     const [art, tit] = D.songs[s], a = tel.get(s) || { n: 0, last: 0, z: new Set() };
-    return [art, tit, genresVan(s).join(", "), a.n, a.last ? fmtISO.format(toDate(a.last)) : "", [...a.z].sort().join(", ")].map(veld).join(";");
+    return [k + 1, art, tit, genresVan(s).join(", "), a.n, a.last ? fmtISO.format(toDate(a.last)) : "", [...a.z].sort().join(", ")].map(veld).join(";");
   });
   const csv = "\ufeff" + [kop.join(";"), ...lijnen].join("\r\n") + "\r\n";
-  const naam = spStandaardNaam().replace(/[\\/:*?"<>|]+/g, "").replace(/\s*·\s*/g, " - ").replace(/\s+/g, " ").trim();
+  const extra = volgorde === "lijst" ? "" : volgorde === "schud" ? " - door elkaar" : " - willekeurig";
+  const naam = (spStandaardNaam() + ` - ${uit.length}${extra}`).replace(/[\\/:*?"<>|]+/g, "").replace(/\s*·\s*/g, " - ").replace(/\s+/g, " ").trim();
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
   link.download = `${naam} (${fmtISO.format(new Date())}).csv`;
   document.body.appendChild(link); link.click(); link.remove();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  $("#xlDlg").close();
 }
-$("#xlBtn").onclick = exporteerCsv;
+$("#xlBtn").onclick = xlOpen;
+$("#xlMaak").onclick = exporteerCsv;
+$("#xlClose").onclick = () => $("#xlDlg").close();
+$("#xlAantal").onchange = xlUitleg;
+$("#xlVolgorde").onchange = xlUitleg;
 $("#spClose").onclick = () => $("#spDlg").close();
 $("#spDlg").addEventListener("close", () => { spStop = true; });
 </script>
