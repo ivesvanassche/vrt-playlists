@@ -290,6 +290,7 @@ const PAGE = 100;
 const TZ = "Europe/Brussels";
 const state = { view: "songs", q: "", zender: "", prog: "", periode: "30", van: "", tot: "", pl: "", genre: "" };
 const KEY = "gedraaid-v1";
+let D = null;              // site.json
 let store = laadStore();
 function laadStore() {
   let s; try { s = JSON.parse(localStorage.getItem(KEY)); } catch {}
@@ -302,16 +303,38 @@ function vergelijkbaar(x) {
   return String(x || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
     .replace(/['’‘`´]/g, "").replace(/[^\p{L}\p{N}\s]|_/gu, " ").replace(/\s+/g, " ").trim();
 }
-// Zonder gastartiesten, zoals het script: "Justice Feat. Tame Impala & Sza" -> "Justice"
-function hoofdartiest(a) { return String(a || "").replace(/\s+(?:feat\.?|ft\.?|featuring|with)\s+.*$/i, "").trim(); }
+// Alleen de eerste artiest, zoals het script: "Justice Feat. Tame Impala & Sza" -> "Justice",
+// "Fontaines D.c. & Rosalía" -> "Fontaines D.c."
+function hoofdartiest(a) {
+  const x = String(a || "").replace(/\s+(?:feat\.?|ft\.?|featuring|with)\s+.*$/i, "").trim();
+  return x.replace(/(?:\s*,\s*|\s+(?:&|\+|x|and|en|vs\.?|met)\s+).*$/i, "").trim() || x;
+}
 // Vinkjes van vóór deze vergelijking omzetten naar de nieuwe sleutel
 function migreerPl(pl) {
   const uit = {};
   for (const k of Object.keys(pl)) {
     const d = k.split("\t");
-    uit[d.length === 3 ? vergelijkbaar(hoofdartiest(d[0])) + "\t" + vergelijkbaar(d[1]) + "\t" + d[2] : k] = 1;
+    uit[d.length === 3 ? herkenPl(vergelijkbaar(hoofdartiest(d[0])), vergelijkbaar(d[1])) + "\t" + d[2] : k] = 1;
   }
   return uit;
+}
+// Vinkjes van vóór het samenvoegen van "X & Y" met "X": "fontaines d c rosalia" + titel -> "fontaines d c" + titel
+let plIndex = null;
+function herkenPl(a, t) {
+  if (!D) return a + "\t" + t;
+  if (!plIndex) {
+    plIndex = new Map();
+    for (const [sa, st] of D.songs) {
+      const tk = vergelijkbaar(st), ak = vergelijkbaar(hoofdartiest(sa));
+      if (!plIndex.has(tk)) plIndex.set(tk, new Set());
+      plIndex.get(tk).add(ak);
+    }
+  }
+  const kandidaten = plIndex.get(t);
+  if (!kandidaten || kandidaten.has(a)) return a + "\t" + t;
+  let beste = "";
+  for (const ak of kandidaten) if (ak && a.startsWith(ak + " ") && ak.length > beste.length) beste = ak;
+  return (beste || a) + "\t" + t;
 }
 const plKey = (s, z) => vergelijkbaar(hoofdartiest(D.songs[s][0])) + "\t" + vergelijkbaar(D.songs[s][1]) + "\t" + D.zenders[z][0];
 const inPl = (s, z) => !!store.pl[plKey(s, z)];
@@ -418,7 +441,6 @@ async function sync(samenvoegen = false) {
     if ([...wachtrij].some(([k, v]) => ops.get(k) !== v)) planSync();
   }
 }
-let D = null;              // site.json
 let view = { rows: [], shown: 0 };
 let norm = [];             // genormaliseerde zoektekst per nummer
 
@@ -728,6 +750,10 @@ fetch(`data/site.json?t=${Date.now()}`)
   .then(data => {
     D = data;
     if (!D.plays.s.length) throw new Error();
+    // oude vinkjes omzetten nu bekend is welke nummers er zijn
+    const voor = JSON.stringify(Object.keys(store.pl).sort());
+    store.pl = migreerPl(store.pl);
+    if (JSON.stringify(Object.keys(store.pl).sort()) !== voor) bewaarStore();
     norm = D.songs.map(([a, t]) => fold(a + " " + t));
     D.genres ||= [];
     $("#fGenre").innerHTML = `<option value="">Alle genres</option>` +

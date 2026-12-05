@@ -52,7 +52,8 @@ Gevonden nummers worden in je browser onthouden, zodat een volgende playlist sne
 
 Nummers worden samengevoegd als ze enkel verschillen in hoofdletters, accenten of leestekens
 ("Stop The Wedding!" = "Stop The Wedding", "Beyoncé" = "Beyonce"), in de vermelde gastartiesten
-("Justice Feat. Tame Impala & Sza" = "Justice"), of in een label zoals "(voxtip)", "Hottip" of "Big Hit -". De lijst met labels staat bovenaan `vrt_playlists.py` (`LABELS`).
+("Justice Feat. Tame Impala & Sza" = "Justice", "Fontaines D.c. & Rosalía" = "Fontaines D.c. Feat. Rosalía"),
+in hoe meerdere artiesten geschreven worden ("Kool & The Gang" = "Kool And The Gang", "Dj Licious X Milow" = "Dj Licious & Milow"), of in een label zoals "(voxtip)", "Hottip" of "Big Hit -". De lijst met labels staat bovenaan `vrt_playlists.py` (`LABELS`).
 Live-versies en remixes blijven aparte nummers.
 
 ## Genres

@@ -241,10 +241,17 @@ def vergelijkbaar(x: str) -> str:
 _GAST = re.compile(r"\s+(?:feat\.?|ft\.?|featuring|with)\s+.*$", re.I)
 
 
+# Meerdere artiesten: "Fontaines D.c. & Rosalía", "Anyma x Ellie Goulding", "Olivia Rodrigo, Chappell Roan"
+_SAMEN = re.compile(r"(?:\s*,\s*|\s+(?:&|\+|x|and|en|vs\.?|met)\s+).*$", re.I)
+
+
 def hoofdartiest(artiest: str) -> str:
-    """Zonder gastartiesten: "Justice Feat. Tame Impala & Sza" -> "Justice".
-    Duo's en groepen ("Simon & Garfunkel") blijven heel."""
-    return _GAST.sub("", artiest or "").strip()
+    """Alleen de eerste artiest, om nummers te vergelijken:
+    "Justice Feat. Tame Impala & Sza" -> "Justice", "Fontaines D.c. & Rosalía" -> "Fontaines D.c.".
+    Ook duo's en groepen worden zo ingekort ("Simon & Garfunkel" -> "Simon"), maar omdat de titel
+    ook moet overeenkomen, valt een nummer daardoor alleen samen met hetzelfde nummer."""
+    a = _GAST.sub("", artiest or "").strip()
+    return _SAMEN.sub("", a).strip() or a
 
 
 def sleutel(artiest: str, titel: str) -> str:
