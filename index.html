@@ -225,6 +225,12 @@ footer #foot { flex-basis: 100%; }
           <option value="done">Al in mijn playlist</option>
         </select>
       </label>
+      <label>Nieuw
+        <select id="fNieuw">
+          <option value="">Alle nummers</option>
+          <option value="24">Nieuw in de laatste 24 uur</option>
+        </select>
+      </label>
       <label>Periode
         <select id="fPeriode"></select>
       </label>
@@ -288,7 +294,7 @@ footer #foot { flex-basis: 100%; }
 <script>
 const PAGE = 100;
 const TZ = "Europe/Brussels";
-const state = { view: "songs", q: "", zender: "", prog: "", periode: "30", van: "", tot: "", pl: "", genre: "" };
+const state = { view: "songs", q: "", zender: "", prog: "", periode: "30", van: "", tot: "", pl: "", genre: "", nieuw: "" };
 const KEY = "gedraaid-v1";
 let D = null;              // site.json
 let store = laadStore();
@@ -490,13 +496,24 @@ function lokaalNaarT(iso) {
 }
 
 /* ---------- Filteren ---------- */
+// Per nummer het tijdstip waarop het voor het eerst gedraaid werd (in heel het archief)
+let _eerste = null;
+function eersteKeer() {
+  if (_eerste) return _eerste;
+  const P = D.plays; _eerste = new Array(D.songs.length).fill(Infinity);
+  for (let i = 0; i < P.s.length; i++) if (P.t[i] < _eerste[P.s[i]]) _eerste[P.s[i]] = P.t[i];
+  return _eerste;
+}
 function gefilterd() {
   const P = D.plays, [van, tot] = periodeGrenzen();
   const z = state.zender === "" ? -1 : +state.zender;
   const pr = state.prog === "" ? -1 : +state.prog;
   const q = fold(state.q.trim());
   const g = state.genre === "" ? -1 : +state.genre;
-  const songOk = q || g >= 0 ? D.songs.map((x, i) => (!q || norm[i].includes(q)) && (g < 0 || (x[2] || []).includes(g))) : null;
+  // Nieuw: nummers die voor het eerst gedraaid werden in de laatste 24 uur vóór de laatste log
+  const grens = state.nieuw ? P.t[P.t.length - 1] - (+state.nieuw) * 60 : null;
+  const songOk = q || g >= 0 || grens != null ? D.songs.map((x, i) => (!q || norm[i].includes(q)) && (g < 0 || (x[2] || []).includes(g))
+    && (grens == null || eersteKeer()[i] > grens)) : null;
   const idx = [];
   for (let i = 0; i < P.s.length; i++) {
     const t = P.t[i];
@@ -525,7 +542,7 @@ function plKnoppen(s, zenders, extra = "") {
 function render() {
   const P = D.plays, idx = gefilterd();
   $("#vanWrap").hidden = $("#totWrap").hidden = state.periode !== "custom";
-  $("#fReset").hidden = !(state.q || state.zender || state.prog || state.pl || state.genre || state.periode !== "30");
+  $("#fReset").hidden = !(state.q || state.zender || state.prog || state.pl || state.genre || state.nieuw || state.periode !== "30");
   $("#fPl").parentElement.hidden = state.view !== "songs";
 
   let rows;
@@ -667,12 +684,13 @@ $("#fProg").onchange = e => { state.prog = e.target.value; render(); };
 $("#fGenre").onchange = e => { state.genre = e.target.value; render(); };
 $("#fPeriode").onchange = e => { state.periode = e.target.value; render(); };
 $("#fPl").onchange = e => { state.pl = e.target.value; render(); };
+$("#fNieuw").onchange = e => { state.nieuw = e.target.value; render(); };
 $("#fVan").onchange = e => { state.van = e.target.value; render(); };
 $("#fTot").onchange = e => { state.tot = e.target.value; render(); };
 $("#fReset").onclick = () => {
-  Object.assign(state, { q: "", zender: "", prog: "", periode: "30", van: "", tot: "", pl: "", genre: "" });
+  Object.assign(state, { q: "", zender: "", prog: "", periode: "30", van: "", tot: "", pl: "", genre: "", nieuw: "" });
   $("#fGenre").value = "";
-  $(".search").value = ""; $("#fZender").value = ""; $("#fProg").value = ""; $("#fPeriode").value = "30"; $("#fPl").value = "";
+  $(".search").value = ""; $("#fZender").value = ""; $("#fProg").value = ""; $("#fPeriode").value = "30"; $("#fPl").value = ""; $("#fNieuw").value = "";
   $("#fVan").value = ""; $("#fTot").value = "";
   render();
 };
@@ -874,7 +892,7 @@ function spSelectie() {
 function spStandaardNaam() {
   const z = state.zender === "" ? "alle zenders" : D.zenders[+state.zender][1];
   const p = state.prog === "" ? "" : ` · ${D.programmas[+state.prog]}`;
-  const per = state.periode === "custom" ? `${state.van || "…"} tot ${state.tot || "…"}` : ($("#fPeriode").selectedOptions[0]?.textContent || "").toLowerCase();
+  const per = state.nieuw ? "nieuw in de laatste 24 uur" : state.periode === "custom" ? `${state.van || "…"} tot ${state.tot || "…"}` : ($("#fPeriode").selectedOptions[0]?.textContent || "").toLowerCase();
   const q = (state.genre !== "" ? ` · ${D.genres[+state.genre]}` : "") + (state.q.trim() ? ` · "${state.q.trim()}"` : "");
   return `Gedraaid · ${z}${p} · ${per}${q}`;
 }
@@ -984,6 +1002,7 @@ async function spStart() {
     $("#fPeriode").value = state.periode; $("#fVan").value = state.van || ""; $("#fTot").value = state.tot || "";
     $("#fGenre").value = state.genre || "";
     if ($("#fPl")) $("#fPl").value = state.pl || "";
+    $("#fNieuw").value = state.nieuw || "";
     document.querySelectorAll("[data-view]").forEach(x => x.setAttribute("aria-pressed", x.dataset.view === state.view));
     render();
   }
