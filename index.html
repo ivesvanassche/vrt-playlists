@@ -124,6 +124,10 @@ ol.list { list-style: none; margin: 0; padding: 0; }
   border: 1px solid var(--line); border-radius: 999px; padding: .35rem .6rem; background: var(--surface);
 }
 .pl a.sp:hover { color: #1db954; border-color: #1db954; }
+.pl button.hart { font-size: .95rem; padding: .25rem .55rem; }
+.pl button.hart[aria-pressed="true"] { color: #e0245e; border-color: #e0245e; background: #fde8ee; }
+.links button.hart { font: 600 1rem/1 "Instrument Sans", sans-serif; cursor: pointer; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: .45rem .8rem; }
+.links button.hart[aria-pressed="true"] { color: #e0245e; border-color: #e0245e; background: #fde8ee; }
 .when { color: var(--muted); font-size: .85rem; text-align: right; white-space: nowrap; }
 .log { grid-template-columns: 6.8rem 1fr auto; cursor: default; }
 .log .time { font-weight: 700; font-size: 1.35rem; line-height: 1; }
@@ -218,11 +222,11 @@ footer #foot { flex-basis: 100%; }
       <label>Zender <select id="fZender"><option value="">Alle zenders</option></select></label>
       <label>Programma <select id="fProg"><option value="">Alle programma's</option></select></label>
       <label>Genre <select id="fGenre"><option value="">Alle genres</option></select></label>
-      <label>Mijn playlist
+      <label>Gelikete nummers
         <select id="fPl">
           <option value="">Alles</option>
-          <option value="todo">Nog niet in mijn playlist</option>
-          <option value="done">Al in mijn playlist</option>
+          <option value="todo">♡ Nog niet geliket</option>
+          <option value="done">♥ Geliket</option>
         </select>
       </label>
       <label>Nieuw
@@ -239,6 +243,7 @@ footer #foot { flex-basis: 100%; }
       <button class="reset" id="fReset" hidden>Filters wissen</button>
       <span class="count" id="fCount"></span>
       <button class="spbtn" id="spBtn" title="Maak een Spotify-playlist van de nummers die je nu ziet">♫ Spotify-playlist van deze selectie</button>
+      <button class="spbtn" id="spLikesBtn" title="Duid met een hartje alle nummers aan die bij je gelikete nummers in Spotify staan">♥ Hartjes ophalen uit Spotify</button>
       <button class="xlbtn" id="xlBtn" title="Bewaar de nummers die je nu ziet als CSV-bestand voor Excel, in willekeurige volgorde">⬇ Export naar Excel</button>
     </div>
   </div>
@@ -315,12 +320,12 @@ function hoofdartiest(a) {
   const x = String(a || "").replace(/\s+(?:feat\.?|ft\.?|featuring|with)\s+.*$/i, "").trim();
   return x.replace(/(?:\s*,\s*|\s+(?:&|\+|x|and|en|vs\.?|met)\s+).*$/i, "").trim() || x;
 }
-// Vinkjes van vóór deze vergelijking omzetten naar de nieuwe sleutel
+// Hartjes: sleutel "artiest\ttitel". De oude vinkjes per zender ("artiest\ttitel\tzender") vallen weg.
 function migreerPl(pl) {
   const uit = {};
   for (const k of Object.keys(pl)) {
     const d = k.split("\t");
-    uit[d.length === 3 ? herkenPl(vergelijkbaar(hoofdartiest(d[0])), vergelijkbaar(d[1])) + "\t" + d[2] : k] = 1;
+    if (d.length === 2) uit[herkenPl(vergelijkbaar(hoofdartiest(d[0])), vergelijkbaar(d[1]))] = 1;
   }
   return uit;
 }
@@ -342,10 +347,10 @@ function herkenPl(a, t) {
   for (const ak of kandidaten) if (ak && a.startsWith(ak + " ") && ak.length > beste.length) beste = ak;
   return (beste || a) + "\t" + t;
 }
-const plKey = (s, z) => vergelijkbaar(hoofdartiest(D.songs[s][0])) + "\t" + vergelijkbaar(D.songs[s][1]) + "\t" + D.zenders[z][0];
-const inPl = (s, z) => !!store.pl[plKey(s, z)];
-function zetPl(s, z, aan) {
-  const k = plKey(s, z);
+const plKey = s => vergelijkbaar(hoofdartiest(D.songs[s][0])) + "\t" + vergelijkbaar(D.songs[s][1]);
+const inPl = s => !!store.pl[plKey(s)];
+function zetPl(s, aan) {
+  const k = plKey(s);
   if (aan) store.pl[k] = 1; else delete store.pl[k];
   bewaarStore();
   wachtrij.set(k, aan ? 1 : 0); planSync();
@@ -527,15 +532,17 @@ function gefilterd() {
 }
 
 /* Een nummer is "klaar" als het aangevinkt is voor elke zender waarop het (binnen je filters) gedraaid werd */
-const plKlaar = r => [...r.z].every(z => inPl(r.s, z));
+const plKlaar = r => inPl(r.s);
 // spotify: opent de Spotify-app (desktop of gsm) in plaats van de webspeler
 const spotifyApp = q => `spotify:search:${encodeURIComponent(q)}`;
 const spotify = (art, tit) => `<a class="sp" href="${spotifyApp(`${art} ${tit}`)}" title="Zoek ${esc(tit)} van ${esc(art)} in de Spotify-app">♫ Spotify</a>`;
-function plKnoppen(s, zenders, extra = "") {
-  return `<span class="pl">${extra}${[...zenders].sort((a, b) => a - b).map(z => {
-    const aan = inPl(s, z), naam = D.zenders[z][1];
-    return `<button data-pl="${s}|${z}" aria-pressed="${aan}" title="${aan ? `Staat in je ${esc(naam)}-playlist` : `Aanvinken: staat in je ${esc(naam)}-playlist`}">${aan ? "✓ " : "+ "}${esc(naam)}</button>`;
-  }).join("")}</span>`;
+const hartTitel = aan => aan ? "Staat bij je gelikete nummers in Spotify" : "Aanduiden: staat bij je gelikete nummers in Spotify";
+function hartKnop(s, klasse = "hart") {
+  const aan = inPl(s);
+  return `<button class="${klasse}" data-pl="${s}" aria-pressed="${aan}" title="${hartTitel(aan)}" aria-label="${hartTitel(aan)}">${aan ? "♥" : "♡"}</button>`;
+}
+function plKnoppen(s, extra = "") {
+  return `<span class="pl">${hartKnop(s)}${extra}</span>`;
 }
 
 /* ---------- Weergeven ---------- */
@@ -599,7 +606,7 @@ function rowHtml(r, i) {
     return `<li class="row" data-song="${r.s}" data-row="${r.s}">
       <span class="rank big">${i + 1}</span>
       <span class="plays big"><b>${nf.format(r.n)}<small>keer</small></b>${meter(r.n)}</span>
-      <span><span class="name">${esc(tit)}</span><br><span class="by">${esc(art)}</span>${genreTekst(r.s)}${plKnoppen(r.s, r.z, spotify(art, tit))}</span>
+      <span><span class="name">${esc(tit)}</span><br><span class="by">${esc(art)}</span>${genreTekst(r.s)}${plKnoppen(r.s, spotify(art, tit))}</span>
       <span class="when">laatst ${esc(dag(r.last))}</span>
     </li>`;
   }
@@ -653,6 +660,7 @@ function openSong(s) {
       <div><b>${esc(dag(P.t[alle[alle.length - 1]]))}</b><span>laatst gedraaid</span></div>
     </div>
     <div class="links">
+      ${hartKnop(s)}
       <a href="https://www.youtube.com/results?search_query=${zoek}" target="_blank" rel="noopener">▶ YouTube</a>
       <a href="${spotifyApp(`${art} ${tit}`)}">♫ Spotify-app</a>
       <a href="https://open.spotify.com/search/${zoek}" target="_blank" rel="noopener">Spotify in de browser</a>
@@ -661,7 +669,7 @@ function openSong(s) {
       <div class="months">${maanden.map(k => `<div style="height:${(perM[k] || 0) / maxM * 100}%" title="${esc(maandLabel(k))}: ${keer(perM[k] || 0)}"></div>`).join("")}</div>
       <div class="months-axis"><span>${esc(maandLabel(maanden[0]))}</span><span>${esc(maandLabel(maanden[maanden.length - 1]))}</span></div></div>` : ""}
     <div><h3>Per zender</h3><div class="split">${Object.entries(perZ).sort((a, b) => b[1] - a[1]).map(([z, n]) =>
-      `<span>${esc(D.zenders[z][1])}, ${keer(n)}</span>${plKnoppen(s, [+z])}`).join("")}</div></div>
+      `<span>${esc(D.zenders[z][1])}, ${keer(n)}</span><span></span>`).join("")}</div></div>
     <div><h3>Per programma</h3><div class="split">${split(perP, k => D.programmas[k])}</div></div>
     <div><h3>Alle keren gedraaid</h3>
       <table>${alle.slice(-300).reverse().map(i => `<tr><td>${esc(dag(P.t[i]))} ${uur(P.t[i])}</td><td>${esc(D.programmas[P.p[i]])}</td><td class="muted">${esc(D.zenders[P.z[i]][1])}</td></tr>`).join("")}</table>
@@ -694,15 +702,18 @@ $("#fReset").onclick = () => {
   $("#fVan").value = ""; $("#fTot").value = "";
   render();
 };
-function toggelPl(btn) {
-  const [s, z] = btn.dataset.pl.split("|").map(Number);
-  zetPl(s, z, !inPl(s, z));
-  // alle knoppen voor dit nummer en deze zender bijwerken (lijst en detailvenster)
-  document.querySelectorAll(`[data-pl="${s}|${z}"]`).forEach(b => {
-    const aan = inPl(s, z), naam = D.zenders[z][1];
-    b.setAttribute("aria-pressed", aan);
-    b.textContent = (aan ? "✓ " : "+ ") + naam;
+// alle hartjes van een nummer bijwerken (lijst en detailvenster)
+function tekenHartjes(s) {
+  const aan = inPl(s);
+  document.querySelectorAll(`[data-pl="${s}"]`).forEach(b => {
+    b.setAttribute("aria-pressed", aan); b.title = hartTitel(aan); b.setAttribute("aria-label", hartTitel(aan));
+    b.textContent = aan ? "♥" : "♡";
   });
+}
+function toggelPl(btn) {
+  const s = +btn.dataset.pl;
+  zetPl(s, !inPl(s));
+  tekenHartjes(s);
   // valt het nummer nu buiten de playlistfilter, haal de rij weg
   const r = view.rows.find(x => x.s === s);
   if (state.view === "songs" && state.pl && r && (state.pl === "done") !== plKlaar(r)) {
@@ -798,7 +809,7 @@ fetch(`data/site.json?t=${Date.now()}`)
    Inloggen gebeurt rechtstreeks bij Spotify (PKCE, er is geen geheim wachtwoord nodig). */
 const SP_CLIENT_KEY = "spotify-client-id", SP_AUTH_KEY = "spotify-auth", SP_CACHE_KEY = "spotify-zoekcache";
 const SP_REDIRECT = location.origin + location.pathname.replace(/index\.html$/, "");
-const SP_SCOPES = "playlist-modify-private playlist-modify-public";
+const SP_SCOPES = "playlist-modify-private playlist-modify-public user-library-read";
 const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
 const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
 const spCache = (() => { try { return JSON.parse(lsGet(SP_CACHE_KEY)) || {}; } catch { return {}; } })();
@@ -830,7 +841,7 @@ async function spToken(params) {
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error_description || j.error || "token");
   const oud = (() => { try { return JSON.parse(lsGet(SP_AUTH_KEY)) || {}; } catch { return {}; } })();
-  const auth = { access: j.access_token, refresh: j.refresh_token || oud.refresh, exp: Date.now() + (j.expires_in - 60) * 1000 };
+  const auth = { access: j.access_token, refresh: j.refresh_token || oud.refresh, exp: Date.now() + (j.expires_in - 60) * 1000, scope: j.scope || oud.scope || "" };
   lsSet(SP_AUTH_KEY, JSON.stringify(auth));
   return auth;
 }
@@ -1014,12 +1025,79 @@ async function spStart() {
   try {
     spBody().innerHTML = `<p id="spVoortgang">Inloggen bij Spotify…</p>`;
     await spToken({ grant_type: "authorization_code", code: q.get("code"), redirect_uri: SP_REDIRECT, code_verifier: sessionStorage.getItem("sp-verifier") });
-    if (wacht) spUitvoeren(wacht); else spToonFormulier();
+    if (wacht && wacht.likes) spLikes(); else if (wacht) spUitvoeren(wacht); else spToonFormulier();
   } catch (e) {
     spBody().innerHTML = `<p class="sp-fout">Inloggen bij Spotify is niet gelukt (${esc(e.message)}). Controleer of de Redirect URI in je Spotify-app exact <b>${esc(SP_REDIRECT)}</b> is.</p>`;
   }
 }
 $("#spBtn").onclick = spOpen;
+
+/* ===================== Hartjes ophalen uit je gelikete nummers in Spotify =====================
+   Leest je gelikete nummers (alleen lezen, er verandert niets in Spotify) en zet een hartje
+   bij elk nummer op deze site dat erbij staat. Hartjes die je zelf zette, blijven staan. */
+// "Where Is Gone? (feat. ROSALÍA) - Radio Edit" -> "where is gone"
+// Een artiest op twee manieren: volledig ("earth wind fire") en alleen de eerste ("earth wind")
+const artiestSleutels = a => [vergelijkbaar(String(a || "").replace(/\s+(?:feat\.?|ft\.?|featuring|with)\s+.*$/i, "")), vergelijkbaar(hoofdartiest(a))];
+const kaleTitel = t => vergelijkbaar(String(t || "").replace(/\s+-\s+.*$/, "").replace(/\s*[(\[][^)\]]*[)\]]/g, " "));
+function spLikesOpen() {
+  $("#spDlg").showModal();
+  if (!lsGet(SP_CLIENT_KEY)) { spToonInstellen(); return; }
+  const a = (() => { try { return JSON.parse(lsGet(SP_AUTH_KEY)) || null; } catch { return null; } })();
+  const magLezen = a && (a.scope || "").split(" ").includes("user-library-read");
+  if (!magLezen) {   // eerst (opnieuw) inloggen met het recht om je gelikete nummers te lezen
+    spBody().innerHTML = `<p id="spVoortgang">Doorsturen naar Spotify…</p>`;
+    return spInloggen({ likes: true });
+  }
+  spLikes();
+}
+async function spLikes() {
+  spStop = false;
+  spBody().innerHTML = `<p id="spVoortgang">Je gelikete nummers ophalen…</p><div class="sp-acties"><button class="sp-link" id="spAnnuleer">Stoppen</button></div>`;
+  $("#spAnnuleer").onclick = () => { spStop = true; };
+  try {
+    // 1. alle gelikete nummers van Spotify
+    const likes = [];
+    for (let off = 0; ; off += 50) {
+      const j = await sp("GET", `/me/tracks?limit=50&offset=${off}&market=BE`);
+      for (const it of j.items || []) if (it.track) likes.push(it.track);
+      spVoortgang(`Je gelikete nummers ophalen: ${nf.format(likes.length)} van ${nf.format(j.total || likes.length)}…`);
+      if (!j.next || !(j.items || []).length) break;
+    }
+    // 2. koppelen aan de nummers op deze site: op Spotify-nummer (eerder opgezocht) of op artiest + titel
+    const opUri = new Set(likes.map(t => t.uri));
+    const opNaam = new Set();
+    for (const t of likes) {
+      const titel = kaleTitel(t.name);
+      for (const ar of t.artists || []) for (const k of artiestSleutels(ar.name)) opNaam.add(k + "\t" + titel);
+    }
+    let gevonden = 0, nieuw = 0;
+    D.songs.forEach(([art, tit], s) => {
+      const uri = spCache[fold(art).trim() + "\t" + fold(tit).trim()];
+      const kt = kaleTitel(tit);
+      const ok = (uri && opUri.has(uri)) || artiestSleutels(art).some(k => opNaam.has(k + "\t" + kt));
+      if (!ok) return;
+      gevonden++;
+      if (!inPl(s)) { nieuw++; const k = plKey(s); store.pl[k] = 1; wachtrij.set(k, 1); }
+    });
+    if (nieuw) { bewaarStore(); planSync(); render(); }
+    spBody().innerHTML = `
+      <p class="sp-ok">✓ Je hebt ${nf.format(likes.length)} gelikete nummers in Spotify. Daarvan werden er ${nf.format(gevonden)} gedraaid op de VRT-radio.</p>
+      <p class="sp-uitleg">${nieuw ? `${nf.format(nieuw)} ${nieuw === 1 ? "nummer kreeg" : "nummers kregen"} een hartje.` : "Alle hartjes stonden al goed."}
+        Hartjes die je zelf zette, blijven staan. Kies bij <b>Gelikete nummers</b> voor "♥ Geliket" om ze te zien.</p>
+      <div class="sp-acties"><button class="sp-hoofd" id="spKlaar">Sluiten</button></div>`;
+    $("#spKlaar").onclick = () => $("#spDlg").close();
+  } catch (e) {
+    const m = e.message;
+    spBody().innerHTML = `<p class="sp-fout">${
+      m === "gestopt" ? "Gestopt. Er werden geen hartjes aangepast." :
+      m === "login" ? "Je bent niet (meer) ingelogd bij Spotify. Probeer opnieuw." :
+      m === "verboden" ? "Spotify weigert dit (403). Log opnieuw in, zodat de site je gelikete nummers mag lezen." :
+      "Er ging iets mis bij Spotify (" + esc(m) + "). Probeer het opnieuw."}</p>
+      <div class="sp-acties"><button class="sp-hoofd" id="spOpnieuw">Opnieuw inloggen</button></div>`;
+    $("#spOpnieuw").onclick = () => spInloggen({ likes: true });
+  }
+}
+$("#spLikesBtn").onclick = spLikesOpen;
 
 /* ===================== Export naar Excel (CSV) ===================== */
 function xlSelectie() {

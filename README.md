@@ -26,11 +26,14 @@ De Tijdloze en Radio Bene. Bovenaan `vrt_playlists.py` staat per zender:
 
 ## Website
 
-Per nummer en per zender kun je aanvinken dat het al in je eigen playlist van die zender staat.
+Per nummer staat een hartje: ♥ betekent dat het nummer bij je gelikete nummers in Spotify staat.
+Met de knop "♥ Hartjes ophalen uit Spotify" leest de site je gelikete nummers (alleen lezen, er verandert niets in Spotify)
+en zet ze een hartje bij elk nummer dat erbij staat. Hartjes die je zelf aanklikt, blijven staan.
+Met de filter "Gelikete nummers" zie je alleen de nummers met of zonder hartje.
 
 Delen tussen toestellen: klik bovenaan de site op "Vinkjes delen" en koppel een GitHub-sleutel (fine-grained token met
-alleen "Contents: Read and write" op deze repo). De vinkjes staan dan in `mijn/playlist.json`
-en elke pc of gsm die gekoppeld is, ziet dezelfde vinkjes. Zonder sleutel blijven ze in de browser.
+alleen "Contents: Read and write" op deze repo). De hartjes staan dan in `mijn/playlist.json`
+en elke pc of gsm die gekoppeld is, ziet dezelfde hartjes. Zonder sleutel blijven ze in de browser.
 
 De Spotify-knop opent de Spotify-app; in het detailvenster staat ook een link naar de webspeler.
 
