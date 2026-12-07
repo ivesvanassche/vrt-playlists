@@ -80,6 +80,10 @@ select { cursor: pointer; max-width: 15rem; }
 #xlDlg { width: min(34rem, 100vw - 1.5rem); }
 #spBody p { margin: 0; }
 .sp-code { font: 600 .9rem/1.4 ui-monospace, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: .5rem .7rem; user-select: all; word-break: break-all; }
+.sp-veld[hidden] { display: none; }
+.sp-duur { display: flex; gap: 1rem; font-weight: 500; }
+.sp-duur label { display: flex; align-items: center; gap: .4rem; }
+.sp-duur input { width: 5.5rem; }
 .sp-veld { display: grid; gap: .35rem; font-weight: 600; font-size: .92rem; }
 .sp-veld input, .sp-veld select { font: 500 .95rem/1.3 "Instrument Sans", sans-serif; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: .55rem .7rem; }
 .sp-uitleg { color: var(--muted); font-size: .88rem; }
@@ -825,7 +829,10 @@ const lsGet = k => { try { return localStorage.getItem(k); } catch { return null
 const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
 const spCache = (() => { try { return JSON.parse(lsGet(SP_CACHE_KEY)) || {}; } catch { return {}; } })();
 let spStop = false, spCacheTimer = null;
-const bewaarSpCache = () => { clearTimeout(spCacheTimer); spCacheTimer = setTimeout(() => lsSet(SP_CACHE_KEY, JSON.stringify(spCache)), 500); };
+// Speelduur per Spotify-nummer (ms), voor playlists van een bepaalde duur
+const SP_DUUR_KEY = "gedraaid-spotify-duur";
+const spDuur = (() => { try { return JSON.parse(lsGet(SP_DUUR_KEY)) || {}; } catch { return {}; } })();
+const bewaarSpCache = () => { clearTimeout(spCacheTimer); spCacheTimer = setTimeout(() => { lsSet(SP_CACHE_KEY, JSON.stringify(spCache)); lsSet(SP_DUUR_KEY, JSON.stringify(spDuur)); }, 500); };
 
 function spWillekeurig(n) {
   const tekens = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~", a = new Uint8Array(n);
@@ -887,16 +894,17 @@ async function sp(method, path, body) {
 }
 
 // Eén nummer zoeken; resultaten worden onthouden, zodat een volgende playlist sneller gaat
-async function spZoek(art, tit) {
+async function spZoek(art, tit, metDuur) {
   const k = fold(art).trim() + "\t" + fold(tit).trim();
-  if (k in spCache) return spCache[k];
+  // Duur nodig maar nog niet gekend (nummer van vóór de duur bewaard werd): opnieuw opzoeken
+  if (k in spCache && (!metDuur || !spCache[k] || spCache[k] in spDuur)) return spCache[k];
   const zonderHaakjes = s => s.replace(/\s*[(\[][^)\]]*[)\]]\s*/g, " ").replace(/["]/g, "").trim();
   const hoofdArtiest = zonderHaakjes(art).split(/\s+(?:&|x|feat\.?|ft\.?|en|and|with)\s+|,\s*/i)[0];
   const vragen = [`track:${zonderHaakjes(tit)} artist:${hoofdArtiest}`, `${hoofdArtiest} ${zonderHaakjes(tit)}`];
   for (const q of vragen) {
     const j = await sp("GET", "/search?" + new URLSearchParams({ q, type: "track", limit: "1", market: "BE" }));
     const t = j.tracks?.items?.[0];
-    if (t) { spCache[k] = t.uri; bewaarSpCache(); return t.uri; }
+    if (t) { spCache[k] = t.uri; if (t.duration_ms) spDuur[t.uri] = t.duration_ms; bewaarSpCache(); return t.uri; }
   }
   spCache[k] = ""; bewaarSpCache();
   return "";
@@ -940,42 +948,76 @@ function spToonInstellen() {
 function spToonFormulier() {
   const nummers = spSelectie(), n = nummers.length;
   if (!n) { spBody().innerHTML = `<p>Er staan geen nummers in je huidige selectie.</p>`; return; }
-  const keuzes = [25, 50, 100, 250, 500].filter(k => k < n);
   const ingelogd = !!lsGet(SP_AUTH_KEY);
+  const vorig = (() => { try { return JSON.parse(lsGet(SP_KEUZE_KEY)) || {}; } catch { return {}; } })();
+  const soort = ["aantal", "duur", "alles"].includes(vorig.soort) ? vorig.soort : (n <= 50 ? "alles" : "aantal");
   spBody().innerHTML = `
     <label class="sp-veld">Naam van de playlist <input id="spNaam" value="${esc(spStandaardNaam())}"></label>
     <label class="sp-veld">Welke nummers
-      <select id="spAantal">
-        ${keuzes.map(k => `<option value="${k}"${k === 50 ? " selected" : ""}>De eerste ${k}</option>`).join("")}
-        <option value="${n}"${n <= 50 ? " selected" : ""}>Alle ${nf.format(n)} nummers</option>
+      <select id="spSoort">
+        <option value="aantal"${soort === "aantal" ? " selected" : ""}>Een aantal nummers</option>
+        <option value="duur"${soort === "duur" ? " selected" : ""}>Een speelduur</option>
+        <option value="alles"${soort === "alles" ? " selected" : ""}>Alle ${nf.format(n)} nummers</option>
       </select>
     </label>
-    <p class="sp-uitleg">De nummers komen in dezelfde volgorde als in je lijst. De playlist is privé; je kunt ze in Spotify openbaar maken.
+    <label class="sp-veld" id="spAantalVeld">Hoeveel nummers (de eerste uit je lijst)
+      <input id="spAantal" type="number" min="1" max="${n}" step="1" inputmode="numeric" value="${Math.min(+vorig.aantal || 50, n)}">
+    </label>
+    <div class="sp-veld" id="spDuurVeld">Hoe lang
+      <span class="sp-duur">
+        <label><input id="spUur" type="number" min="0" max="999" step="1" inputmode="numeric" value="${Number.isFinite(+vorig.uur) && vorig.uur !== undefined ? +vorig.uur : 1}"> uur</label>
+        <label><input id="spMin" type="number" min="0" max="59" step="5" inputmode="numeric" value="${+vorig.min || 0}"> min</label>
+      </span>
+    </div>
+    <p class="sp-uitleg">De nummers komen in dezelfde volgorde als in je lijst. Bij een speelduur worden nummers toegevoegd tot die duur bereikt is
+      (het laatste nummer kan er iets over gaan). De playlist is privé; je kunt ze in Spotify openbaar maken.
       Elk nummer wordt op Spotify opgezocht, reken op ongeveer een minuut per 150 nummers (de tweede keer gaat het sneller).</p>
     <div class="sp-acties">
       <button class="sp-hoofd" id="spMaak">${ingelogd ? "Playlist maken" : "Inloggen bij Spotify en playlist maken"}</button>
       <button class="sp-link" id="spAnders">Andere Client ID</button>
     </div>`;
   $("#spAnders").onclick = () => { lsSet(SP_CLIENT_KEY, null); lsSet(SP_AUTH_KEY, null); spToonInstellen(); };
+  const toon = () => {
+    const v = $("#spSoort").value;
+    $("#spAantalVeld").hidden = v !== "aantal"; $("#spDuurVeld").hidden = v !== "duur";
+  };
+  $("#spSoort").onchange = toon; toon();
+  for (const id of ["#spAantal", "#spUur", "#spMin"]) $(id).oninput = () => { $("#spAantal").setCustomValidity(""); $("#spUur").setCustomValidity(""); };
   $("#spMaak").onclick = async () => {
-    const wacht = { naam: $("#spNaam").value.trim() || spStandaardNaam(), nummers: nummers.slice(0, +$("#spAantal").value) };
+    const v = $("#spSoort").value, wacht = { naam: $("#spNaam").value.trim() || spStandaardNaam(), nummers };
+    const aantal = Math.floor(+$("#spAantal").value), uur = Math.max(0, +$("#spUur").value || 0), min = Math.max(0, +$("#spMin").value || 0);
+    if (v === "aantal") {
+      if (!(aantal >= 1)) { $("#spAantal").setCustomValidity("Vul een aantal in vanaf 1."); $("#spAantal").reportValidity(); return; }
+      wacht.nummers = nummers.slice(0, aantal);
+    } else if (v === "duur") {
+      if (!(uur * 60 + min > 0)) { $("#spUur").setCustomValidity("Vul een speelduur in."); $("#spUur").reportValidity(); return; }
+      wacht.duur = Math.round((uur * 60 + min) * 60000);
+    }
+    lsSet(SP_KEUZE_KEY, JSON.stringify({ soort: v, aantal: aantal >= 1 ? aantal : undefined, uur, min }));
     if (!(await spAccess())) { spBody().innerHTML = `<p id="spVoortgang">Doorsturen naar Spotify…</p>`; return spInloggen(wacht); }
     spUitvoeren(wacht);
   };
 }
-async function spUitvoeren({ naam, nummers }) {
+const SP_KEUZE_KEY = "gedraaid-spotify-keuze";
+// 6u 05m
+const spTijd = ms => { const m = Math.round(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)}u ${String(m % 60).padStart(2, "0")}m` : `${m} min`; };
+async function spUitvoeren({ naam, nummers, duur }) {
   spStop = false;
   spBody().innerHTML = `<p id="spVoortgang">Bezig…</p><div class="sp-acties"><button class="sp-link" id="spAnnuleer">Stoppen</button></div>`;
   $("#spAnnuleer").onclick = () => { spStop = true; };
   try {
     const uris = [], gezien = new Map(), niet = [], dubbel = [];
+    let totaal = 0, bekeken = 0;
     for (let i = 0; i < nummers.length; i++) {
+      if (duur && totaal >= duur) break;
       const [a, t] = nummers[i];
-      spVoortgang(`Nummers zoeken op Spotify: ${i + 1} van ${nummers.length}…`);
-      const u = await spZoek(a, t);
+      spVoortgang(duur ? `Nummers zoeken op Spotify: ${spTijd(totaal)} van ${spTijd(duur)} (${uris.length} nummers)…`
+                       : `Nummers zoeken op Spotify: ${i + 1} van ${nummers.length}…`);
+      const u = await spZoek(a, t, !!duur);
+      bekeken++;
       if (!u) niet.push(`${a} – ${t}`);
       else if (gezien.has(u)) dubbel.push([`${a} – ${t}`, gezien.get(u)]);   // zelfde Spotify-nummer als een eerder nummer
-      else { gezien.set(u, `${a} – ${t}`); uris.push(u); }
+      else { gezien.set(u, `${a} – ${t}`); uris.push(u); totaal += spDuur[u] || 0; }
     }
     if (!uris.length) throw new Error("niets");
     spVoortgang("Playlist aanmaken…");
@@ -985,14 +1027,15 @@ async function spUitvoeren({ naam, nummers }) {
       await sp("POST", `/playlists/${pl.id}/items`, { uris: uris.slice(i, i + 100) });
     }
     spBody().innerHTML = `
-      <p class="sp-ok">✓ Playlist <b>${esc(naam)}</b> gemaakt met ${nf.format(uris.length)} nummers.</p>
+      <p class="sp-ok">✓ Playlist <b>${esc(naam)}</b> gemaakt met ${nf.format(uris.length)} nummers${totaal ? ` (${spTijd(totaal)})` : ""}.</p>
+      ${duur && totaal < duur ? `<p class="sp-uitleg">Je selectie had niet genoeg nummers voor ${spTijd(duur)}.</p>` : ""}
       <div class="sp-acties">
         <a class="sp-hoofd" href="spotify:playlist:${esc(pl.id)}">♫ Openen in de Spotify-app</a>
         <a class="sp-link" href="https://open.spotify.com/playlist/${esc(pl.id)}" target="_blank" rel="noopener">Openen in de browser</a>
       </div>
       ${niet.length ? `<details open><summary>${niet.length} ${niet.length === 1 ? "nummer" : "nummers"} niet gevonden op Spotify</summary><ul>${niet.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}
       ${dubbel.length ? `<details open><summary>${dubbel.length} ${dubbel.length === 1 ? "nummer" : "nummers"} overgeslagen: Spotify gaf hetzelfde nummer als een ander uit je lijst</summary><ul>${dubbel.map(([x, y]) => `<li>${esc(x)} <span class="sp-uitleg">(zelfde als ${esc(y)})</span></li>`).join("")}</ul></details>` : ""}
-      ${niet.length || dubbel.length ? `<p class="sp-uitleg">Van de ${nf.format(nummers.length)} nummers in je selectie staan er ${nf.format(uris.length)} in de playlist.</p>` : ""}`;
+      ${niet.length || dubbel.length ? `<p class="sp-uitleg">Van de ${nf.format(bekeken)} bekeken nummers in je selectie staan er ${nf.format(uris.length)} in de playlist.</p>` : ""}`;
   } catch (e) {
     const m = e.message;
     spBody().innerHTML = `<p class="sp-fout">${
