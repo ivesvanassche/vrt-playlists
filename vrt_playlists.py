@@ -254,10 +254,19 @@ def hoofdartiest(artiest: str) -> str:
     return _SAMEN.sub("", a).strip() or a
 
 
+# Live-versies tellen mee met het gewone nummer: "I Found You (live)",
+# "Pas Als Het Over Is (live Bij De Mnm Ochtendshow Op 30/11/2026)", "Messy - Live"
+_LIVE = re.compile(r"\s*(?:[(\[]\s*live\b[^)\]]*[)\]]|\s-\s*live\b.*)\s*$", re.I)
+
+
+def zonder_live(titel: str) -> str:
+    return _LIVE.sub("", titel or "").strip() or (titel or "")
+
+
 def sleutel(artiest: str, titel: str) -> str:
-    """Zelfde nummer herkennen, ook als hoofdletters, accenten, leestekens, labels
-    of de vermelde gastartiesten verschillen."""
-    return vergelijkbaar(hoofdartiest(schone_tekst(artiest))) + "\t" + vergelijkbaar(schone_tekst(titel))
+    """Zelfde nummer herkennen, ook als hoofdletters, accenten, leestekens, labels,
+    de vermelde gastartiesten of "(live)" verschillen."""
+    return vergelijkbaar(hoofdartiest(schone_tekst(artiest))) + "\t" + vergelijkbaar(zonder_live(schone_tekst(titel)))
 
 
 def tel(plays: list[dict]) -> dict:
@@ -267,7 +276,9 @@ def tel(plays: list[dict]) -> dict:
         k = sleutel(p["artiest"], p["titel"])
         s = songs.setdefault(k, {"artiest": p["artiest"], "titel": p["titel"], "keer": 0,
                                  "eerste": p["start"], "laatste": p["start"], "zenders": set()})
-        s["artiest"], s["titel"] = p["artiest"], p["titel"]   # laatst gebruikte schrijfwijze
+        # laatst gebruikte schrijfwijze, maar de gewone versie gaat voor op een live-versie
+        if zonder_live(p["titel"]) == p["titel"] or zonder_live(s["titel"]) != s["titel"]:
+            s["artiest"], s["titel"] = p["artiest"], p["titel"]
         s["keer"] += 1
         s["laatste"] = p["start"]
         s["zenders"].add(p["zender"])

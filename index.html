@@ -320,6 +320,11 @@ function hoofdartiest(a) {
   const x = String(a || "").replace(/\s+(?:feat\.?|ft\.?|featuring|with)\s+.*$/i, "").trim();
   return x.replace(/(?:\s*,\s*|\s+(?:&|\+|x|and|en|vs\.?|met)\s+).*$/i, "").trim() || x;
 }
+// Live-versies tellen mee met het gewone nummer, zoals het script: "I Found You (live)" -> "I Found You"
+function zonderLive(t) {
+  const x = String(t || "");
+  return x.replace(/\s*(?:[(\[]\s*live\b[^)\]]*[)\]]|\s-\s*live\b.*)\s*$/i, "").trim() || x;
+}
 // Hartjes: sleutel "artiest\ttitel". De oude vinkjes per zender ("artiest\ttitel\tzender") vallen weg.
 function migreerPl(pl) {
   const uit = {};
@@ -336,9 +341,15 @@ function herkenPl(a, t) {
   if (!plIndex) {
     plIndex = new Map();
     for (const [sa, st] of D.songs) {
-      const tk = vergelijkbaar(st), ak = vergelijkbaar(hoofdartiest(sa));
+      const tk = vergelijkbaar(zonderLive(st)), ak = vergelijkbaar(hoofdartiest(sa));
       if (!plIndex.has(tk)) plIndex.set(tk, new Set());
       plIndex.get(tk).add(ak);
+    }
+  }
+  // Hartje van vóór het samentellen van live-versies: "i found you live" -> "i found you"
+  if (!plIndex.has(t)) {
+    for (let i = t.lastIndexOf(" live"); i > 0; i = t.lastIndexOf(" live", i - 1)) {
+      if (plIndex.has(t.slice(0, i)) && /^ live( |$)/.test(t.slice(i))) { t = t.slice(0, i); break; }
     }
   }
   const kandidaten = plIndex.get(t);
@@ -347,7 +358,7 @@ function herkenPl(a, t) {
   for (const ak of kandidaten) if (ak && a.startsWith(ak + " ") && ak.length > beste.length) beste = ak;
   return (beste || a) + "\t" + t;
 }
-const plKey = s => vergelijkbaar(hoofdartiest(D.songs[s][0])) + "\t" + vergelijkbaar(D.songs[s][1]);
+const plKey = s => vergelijkbaar(hoofdartiest(D.songs[s][0])) + "\t" + vergelijkbaar(zonderLive(D.songs[s][1]));
 const inPl = s => !!store.pl[plKey(s)];
 function zetPl(s, aan) {
   const k = plKey(s);
