@@ -30,6 +30,7 @@ from zoneinfo import ZoneInfo
 import requests
 
 from genres import Genres
+from jaren import Jaren
 
 # "actief": de zender ophalen en bewaren (in plays.csv en songs.csv).
 # "op_site": de zender tonen op de website. Op False: wel bewaard, niet getoond.
@@ -77,6 +78,8 @@ DONE = DATA / "done.json"
 SONGS = DATA / "songs.csv"
 SITE = DATA / "site.json"
 GENRES = DATA / "genres.json"
+JAREN = DATA / "jaren.json"
+JAREN_PER_RUN = 1200    # zoveel nummers per run opzoeken bij MusicBrainz (1 per seconde)
 GENRES_PER_RUN = 1500   # zoveel nieuwe nummers per run opzoeken bij Deezer (de rest volgt bij de volgende runs)
 VELDEN = ["zender", "datum", "programma", "tijd", "start", "eind", "artiest", "titel", "aflevering"]
 PAUZE = 0.5   # seconden tussen verzoeken
@@ -325,10 +328,13 @@ def verwerk(plays: list[dict]) -> None:
         if naam not in genre_namen:
             genre_namen.append(naam)
         return genre_namen.index(naam)
+    # releasejaar (uit data/jaren.json): 4de veld, na de genres
+    jr = Jaren(JAREN)
     songs_uit = []
     for s in songs.values():
         gl = [g_idx(n) for n in g.voor(s["artiest"], s["titel"], "nummer")]
-        songs_uit.append([s["artiest"], s["titel"], gl] if gl else [s["artiest"], s["titel"]])
+        jaar = jr.voor(hoofdartiest(s["artiest"]), zonder_live(s["titel"]))
+        songs_uit.append([s["artiest"], s["titel"], gl, jaar] if jaar else [s["artiest"], s["titel"], gl] if gl else [s["artiest"], s["titel"]])
     site = {
         "generated": datetime.datetime.now(TZ).isoformat(timespec="minutes"),
         "songs": songs_uit,
@@ -351,11 +357,22 @@ def vul_genres(plays: list[dict], max_nieuw: int = GENRES_PER_RUN) -> None:
         print(f"Genres ophalen lukte niet ({type(e).__name__}); volgende keer opnieuw.")
 
 
+def vul_jaren(plays: list[dict], max_nieuw: int = JAREN_PER_RUN) -> None:
+    """Releasejaren opzoeken voor de nummers op de website, de recentst gedraaide eerst."""
+    zichtbaar = [p for p in plays if ZENDERS.get(p["zender"], {}).get("op_site", True)]
+    zichtbaar.sort(key=lambda p: p["start"], reverse=True)
+    try:
+        Jaren(JAREN).vul([(hoofdartiest(p["artiest"]), zonder_live(p["titel"])) for p in zichtbaar], max_nieuw=max_nieuw)
+    except Exception as e:   # jaren zijn extra: een probleem bij MusicBrainz mag de rest niet tegenhouden
+        print(f"Releasejaren ophalen lukte niet ({type(e).__name__}); volgende keer opnieuw.")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dagen", type=int, default=DAGEN_TERUG, help="hoeveel dagen terug (VRT toont er 7)")
     ap.add_argument("--alleen-verwerken", action="store_true", help="niets ophalen, enkel songs.csv en site.json maken")
     ap.add_argument("--genres", type=int, metavar="N", help="alleen genres opzoeken (N titels, 0 = alles) en verwerken")
+    ap.add_argument("--jaren", type=int, metavar="N", help="alleen releasejaren opzoeken (N nummers, 0 = alles) en verwerken")
     args = ap.parse_args()
     if args.alleen_verwerken:
         verwerk(laad_plays())
@@ -363,6 +380,11 @@ def main() -> int:
     if args.genres is not None:
         plays = laad_plays()
         vul_genres(plays, args.genres)
+        verwerk(plays)
+        return 0
+    if args.jaren is not None:
+        plays = laad_plays()
+        vul_jaren(plays, args.jaren)
         verwerk(plays)
         return 0
 
@@ -422,6 +444,7 @@ def main() -> int:
     bewaar_plays(plays)
     DONE.write_text(json.dumps(done, indent=1), encoding="utf-8")
     vul_genres(plays)
+    vul_jaren(plays)
     verwerk(plays)
     print(f"\nKlaar: {nieuw_totaal} nieuwe nummers, {len(plays)} in totaal.")
     if fouten and not gelukt:

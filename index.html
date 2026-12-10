@@ -226,6 +226,7 @@ footer #foot { flex-basis: 100%; }
       <label>Zender <select id="fZender"><option value="">Alle zenders</option></select></label>
       <label>Programma <select id="fProg"><option value="">Alle programma's</option></select></label>
       <label>Genre <select id="fGenre"><option value="">Alle genres</option></select></label>
+      <label>Releasejaar <select id="fJaar"><option value="">Alle jaren</option></select></label>
       <label>Gelikete nummers
         <select id="fPl">
           <option value="">Alles</option>
@@ -303,7 +304,7 @@ footer #foot { flex-basis: 100%; }
 <script>
 const PAGE = 100;
 const TZ = "Europe/Brussels";
-const state = { view: "songs", q: "", zender: "", prog: "", periode: "30", van: "", tot: "", pl: "", genre: "", nieuw: "" };
+const state = { view: "songs", q: "", zender: "", prog: "", periode: "30", van: "", tot: "", pl: "", genre: "", jaar: "", nieuw: "" };
 const KEY = "gedraaid-v1";
 let D = null;              // site.json
 let store = laadStore();
@@ -530,9 +531,11 @@ function gefilterd() {
   const pr = state.prog === "" ? -1 : +state.prog;
   const q = fold(state.q.trim());
   const g = state.genre === "" ? -1 : +state.genre;
+  const dec = state.jaar === "" ? null : +state.jaar;   // decennium, bv. 1980; -1 = jaar onbekend
   // Nieuw: nummers die voor het eerst gedraaid werden in de laatste 24 uur vóór de laatste log
   const grens = state.nieuw ? P.t[P.t.length - 1] - (+state.nieuw) * 60 : null;
-  const songOk = q || g >= 0 || grens != null ? D.songs.map((x, i) => (!q || norm[i].includes(q)) && (g < 0 || (x[2] || []).includes(g))
+  const songOk = q || g >= 0 || dec != null || grens != null ? D.songs.map((x, i) => (!q || norm[i].includes(q)) && (g < 0 || (x[2] || []).includes(g))
+    && (dec == null || (dec < 0 ? !x[3] : x[3] >= dec && x[3] < dec + 10))
     && (grens == null || eersteKeer()[i] > grens)) : null;
   const idx = [];
   for (let i = 0; i < P.s.length; i++) {
@@ -564,7 +567,7 @@ function plKnoppen(s, extra = "") {
 function render() {
   const P = D.plays, idx = gefilterd();
   $("#vanWrap").hidden = $("#totWrap").hidden = state.periode !== "custom";
-  $("#fReset").hidden = !(state.q || state.zender || state.prog || state.pl || state.genre || state.nieuw || state.periode !== "30");
+  $("#fReset").hidden = !(state.q || state.zender || state.prog || state.pl || state.genre || state.jaar || state.nieuw || state.periode !== "30");
   $("#fPl").parentElement.hidden = state.view !== "songs";
 
   let rows;
@@ -642,7 +645,8 @@ function rowHtml(r, i) {
 }
 
 const genresVan = s => (D.songs[s][2] || []).map(i => D.genres[i]);
-const genreTekst = s => { const g = genresVan(s); return g.length ? `<span class="genre">${esc(g.join(", "))}</span>` : ""; };
+const jaarVan = s => D.songs[s][3] || "";
+const genreTekst = s => { const g = [jaarVan(s), ...genresVan(s)].filter(Boolean); return g.length ? `<span class="genre">${esc(g.join(", "))}</span>` : ""; };
 
 /* ---------- Detail van één nummer ---------- */
 function openSong(s) {
@@ -666,7 +670,8 @@ function openSong(s) {
 
   const zoek = encodeURIComponent(`${art} ${tit}`);
   $("#dlgTitle").textContent = tit;
-  $("#dlgArtist").textContent = art + (genresVan(s).length ? ` · ${genresVan(s).join(", ")}` : "");
+  const info = [jaarVan(s), ...genresVan(s)].filter(Boolean);
+  $("#dlgArtist").textContent = art + (info.length ? ` · ${info.join(", ")}` : "");
   $("#dlgBody").innerHTML = `
     <div class="facts">
       <div><b>${nf.format(alle.length)}</b><span>keer gedraaid in totaal</span></div>
@@ -705,14 +710,15 @@ $(".search").oninput = e => { state.q = e.target.value; clearTimeout(zoekTimer);
 $("#fZender").onchange = e => { state.zender = e.target.value; render(); };
 $("#fProg").onchange = e => { state.prog = e.target.value; render(); };
 $("#fGenre").onchange = e => { state.genre = e.target.value; render(); };
+$("#fJaar").onchange = e => { state.jaar = e.target.value; render(); };
 $("#fPeriode").onchange = e => { state.periode = e.target.value; render(); };
 $("#fPl").onchange = e => { state.pl = e.target.value; render(); };
 $("#fNieuw").onchange = e => { state.nieuw = e.target.value; render(); };
 $("#fVan").onchange = e => { state.van = e.target.value; render(); };
 $("#fTot").onchange = e => { state.tot = e.target.value; render(); };
 $("#fReset").onclick = () => {
-  Object.assign(state, { q: "", zender: "", prog: "", periode: "30", van: "", tot: "", pl: "", genre: "", nieuw: "" });
-  $("#fGenre").value = "";
+  Object.assign(state, { q: "", zender: "", prog: "", periode: "30", van: "", tot: "", pl: "", genre: "", jaar: "", nieuw: "" });
+  $("#fGenre").value = ""; $("#fJaar").value = "";
   $(".search").value = ""; $("#fZender").value = ""; $("#fProg").value = ""; $("#fPeriode").value = "30"; $("#fPl").value = ""; $("#fNieuw").value = "";
   $("#fVan").value = ""; $("#fTot").value = "";
   render();
@@ -803,6 +809,10 @@ fetch(`data/site.json?t=${Date.now()}`)
     $("#fGenre").innerHTML = `<option value="">Alle genres</option>` +
       D.genres.map((g, i) => [g, i]).sort((a, b) => a[0].localeCompare(b[0], "nl")).map(([g, i]) => `<option value="${i}">${esc(g)}</option>`).join("");
     $("#fGenre").parentElement.hidden = !D.genres.length;
+    const decs = [...new Set(D.songs.map(x => x[3]).filter(Boolean).map(j => j - j % 10))].sort((a, b) => b - a);
+    $("#fJaar").innerHTML = `<option value="">Alle jaren</option>` + decs.map(d => `<option value="${d}">Jaren ${d}</option>`).join("") +
+      (decs.length ? `<option value="-1">Jaar onbekend</option>` : "");
+    $("#fJaar").parentElement.hidden = !decs.length;
     $("#fZender").innerHTML = `<option value="">Alle zenders</option>` + D.zenders.map(([, n], i) => `<option value="${i}">${esc(n)}</option>`).join("");
     $("#fProg").innerHTML = `<option value="">Alle programma's</option>` +
       D.programmas.map((p, i) => [p, i]).sort((a, b) => a[0].localeCompare(b[0], "nl")).map(([p, i]) => `<option value="${i}">${esc(p)}</option>`).join("");
@@ -923,7 +933,7 @@ function spStandaardNaam() {
   const z = state.zender === "" ? "alle zenders" : D.zenders[+state.zender][1];
   const p = state.prog === "" ? "" : ` · ${D.programmas[+state.prog]}`;
   const per = state.nieuw ? "nieuw in de laatste 24 uur" : state.periode === "custom" ? `${state.van || "…"} tot ${state.tot || "…"}` : ($("#fPeriode").selectedOptions[0]?.textContent || "").toLowerCase();
-  const q = (state.genre !== "" ? ` · ${D.genres[+state.genre]}` : "") + (state.q.trim() ? ` · "${state.q.trim()}"` : "");
+  const q = (state.genre !== "" ? ` · ${D.genres[+state.genre]}` : "") + (state.jaar !== "" && +state.jaar > 0 ? ` · jaren ${state.jaar}` : "") + (state.q.trim() ? ` · "${state.q.trim()}"` : "");
   return `Gedraaid · ${z}${p} · ${per}${q}`;
 }
 
@@ -1065,7 +1075,7 @@ async function spStart() {
     Object.assign(state, filters);
     $(".search").value = state.q; $("#fZender").value = state.zender; $("#fProg").value = state.prog;
     $("#fPeriode").value = state.periode; $("#fVan").value = state.van || ""; $("#fTot").value = state.tot || "";
-    $("#fGenre").value = state.genre || "";
+    $("#fGenre").value = state.genre || ""; $("#fJaar").value = state.jaar || "";
     if ($("#fPl")) $("#fPl").value = state.pl || "";
     $("#fNieuw").value = state.nieuw || "";
     document.querySelectorAll("[data-view]").forEach(x => x.setAttribute("aria-pressed", x.dataset.view === state.view));
@@ -1201,10 +1211,10 @@ function exporteerCsv() {
   }
   // Belgische Excel verwacht puntkomma's; het BOM-teken zorgt dat accenten goed getoond worden
   const veld = v => { const t = String(v ?? ""); return /[";\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
-  const kop = ["Nr", "Artiest", "Titel", "Genre", "Keer gedraaid", "Laatst gedraaid", "Zenders"];
+  const kop = ["Nr", "Artiest", "Titel", "Jaar", "Genre", "Keer gedraaid", "Laatst gedraaid", "Zenders"];
   const lijnen = uit.map((s, k) => {
     const [art, tit] = D.songs[s], a = tel.get(s) || { n: 0, last: 0, z: new Set() };
-    return [k + 1, art, tit, genresVan(s).join(", "), a.n, a.last ? fmtISO.format(toDate(a.last)) : "", [...a.z].sort().join(", ")].map(veld).join(";");
+    return [k + 1, art, tit, jaarVan(s), genresVan(s).join(", "), a.n, a.last ? fmtISO.format(toDate(a.last)) : "", [...a.z].sort().join(", ")].map(veld).join(";");
   });
   const csv = "\ufeff" + [kop.join(";"), ...lijnen].join("\r\n") + "\r\n";
   const extra = volgorde === "lijst" ? "" : volgorde === "schud" ? " - door elkaar" : " - willekeurig";

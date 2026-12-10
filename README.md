@@ -12,6 +12,7 @@ door dagelijks op te halen groeit hier een volledig archief.
 - `data/songs.csv`: per nummer hoeveel keer het gedraaid is, eerste en laatste keer.
 - `data/site.json`: compacte versie voor de website.
 - `data/genres.json`: genres per titel (van Deezer).
+- `data/jaren.json`: releasejaar per nummer (van MusicBrainz).
 - `index.html`: de website (GitHub Pages).
 - `mijn/playlist.json`: je playlist-vinkjes (aangemaakt door de site zodra je een sleutel koppelt).
 - `data/done.json`: welke dagen al volledig opgehaald zijn.
@@ -65,3 +66,12 @@ Live-versies en remixes blijven aparte nummers.
 een nummer krijgt de genres van het album waarop het staat. Alles wordt onthouden in `data/genres.json`,
 zodat elke titel maar één keer opgezocht wordt. Per run worden maximaal 1500 nieuwe titels opgezocht,
 de recentste eerst; de rest volgt in de volgende runs.
+
+## Releasejaar
+
+`jaren.py` zoekt per nummer het releasejaar op bij MusicBrainz (gratis, geen sleutel nodig). MusicBrainz kent per opname
+de datum van de eerste uitgave; een nummer krijgt het vroegste jaar van alle opnames met dezelfde artiest en titel,
+zodat verzamelaars, remasters en live-versies het jaar niet verschuiven. Alles wordt onthouden in `data/jaren.json`.
+MusicBrainz laat 1 vraag per seconde toe: per run worden maximaal 1200 nummers opgezocht (ongeveer 25 minuten),
+de recentst gedraaide eerst. Niet gevonden: na 60 dagen opnieuw proberen. Alles in één keer: `python vrt_playlists.py --jaren 0`.
+Op de site staat het jaar naast het genre, en er is een filter per decennium.
