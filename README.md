@@ -75,4 +75,4 @@ zodat verzamelaars, remasters en live-versies het jaar niet verschuiven. Alles w
 MusicBrainz laat 1 vraag per seconde toe: per run worden maximaal 1200 nummers opgezocht (ongeveer 25 minuten),
 de recentst gedraaide eerst. Niet gevonden: na 60 dagen opnieuw proberen. Alles in één keer: `python vrt_playlists.py --jaren 0`.
 Op de site staat het jaar naast het genre, en er is een filter per releasejaar (of "Onbekend").
-De filter "Nieuw in de laatste 24 uur" toont enkel nummers die dit jaar uitgebracht zijn (zonder gekend jaar vallen ze weg).
+De filter "Nieuw in de laatste 24 uur" toont enkel nummers die dit jaar uitgebracht zijn of waarvan het jaar onbekend is.
