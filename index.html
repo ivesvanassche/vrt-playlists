@@ -237,7 +237,7 @@ footer #foot { flex-basis: 100%; }
       <label>Nieuw
         <select id="fNieuw">
           <option value="">Alle nummers</option>
-          <option value="24">Nieuw in de laatste 24 uur</option>
+          <option value="24">Nieuw in de laatste 24 uur (uit dit jaar)</option>
         </select>
       </label>
       <label>Periode
@@ -534,9 +534,11 @@ function gefilterd() {
   const dec = state.jaar === "" ? null : +state.jaar;   // decennium, bv. 1980; -1 = jaar onbekend
   // Nieuw: nummers die voor het eerst gedraaid werden in de laatste 24 uur vóór de laatste log
   const grens = state.nieuw ? P.t[P.t.length - 1] - (+state.nieuw) * 60 : null;
+  // ... en enkel nummers die dit jaar uitgebracht zijn (jaar van de laatste log)
+  const ditJaar = grens != null ? toDate(P.t[P.t.length - 1]).getFullYear() : null;
   const songOk = q || g >= 0 || dec != null || grens != null ? D.songs.map((x, i) => (!q || norm[i].includes(q)) && (g < 0 || (x[2] || []).includes(g))
     && (dec == null || (dec < 0 ? !x[3] : x[3] >= dec && x[3] < dec + 10))
-    && (grens == null || eersteKeer()[i] > grens)) : null;
+    && (grens == null || (eersteKeer()[i] > grens && x[3] === ditJaar))) : null;
   const idx = [];
   for (let i = 0; i < P.s.length; i++) {
     const t = P.t[i];
@@ -932,7 +934,7 @@ function spSelectie() {
 function spStandaardNaam() {
   const z = state.zender === "" ? "alle zenders" : D.zenders[+state.zender][1];
   const p = state.prog === "" ? "" : ` · ${D.programmas[+state.prog]}`;
-  const per = state.nieuw ? "nieuw in de laatste 24 uur" : state.periode === "custom" ? `${state.van || "…"} tot ${state.tot || "…"}` : ($("#fPeriode").selectedOptions[0]?.textContent || "").toLowerCase();
+  const per = state.nieuw ? "nieuw in de laatste 24 uur, uit dit jaar" : state.periode === "custom" ? `${state.van || "…"} tot ${state.tot || "…"}` : ($("#fPeriode").selectedOptions[0]?.textContent || "").toLowerCase();
   const q = (state.genre !== "" ? ` · ${D.genres[+state.genre]}` : "") + (state.jaar !== "" && +state.jaar > 0 ? ` · jaren ${state.jaar}` : "") + (state.q.trim() ? ` · "${state.q.trim()}"` : "");
   return `Gedraaid · ${z}${p} · ${per}${q}`;
 }
