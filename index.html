@@ -931,6 +931,23 @@ function spSelectie() {
   else view.rows.forEach(r => [...r.songs].forEach(voeg));
   return uit.map(s => D.songs[s]);
 }
+// Hoe vaak elk nummer van de selectie gedraaid werd (binnen je filters), in dezelfde volgorde als spSelectie()
+function spKeerGedraaid() {
+  const P = D.plays, n = new Map(), uit = [], gezien = new Set();
+  for (const i of gefilterd()) n.set(P.s[i], (n.get(P.s[i]) || 0) + 1);
+  const voeg = s => { if (!gezien.has(s)) { gezien.add(s); uit.push(s); } };
+  if (state.view === "songs") view.rows.forEach(r => voeg(r.s));
+  else if (state.view === "log") view.rows.forEach(i => voeg(P.s[i]));
+  else view.rows.forEach(r => [...r.songs].forEach(voeg));
+  return uit.map(s => Math.max(1, n.get(s) || 1));
+}
+/* Gewogen willekeurige volgorde (Efraimidis-Spirakis): elk nummer krijgt sleutel u^(1/gewicht), hoogste eerst.
+   sterkte 1: 2x zo vaak gedraaid = 2x zoveel kans; 2: 4x zoveel kans; 0.5: ongeveer 1,4x. */
+function spGewogenWillekeurig(nummers, gewichten, sterkte) {
+  const r = new Uint32Array(nummers.length); crypto.getRandomValues(r);
+  return nummers.map((x, i) => [Math.pow((r[i] + 1) / 4294967297, 1 / Math.pow(gewichten[i], sterkte)), x])
+    .sort((a, b) => b[0] - a[0]).map(([, x]) => x);
+}
 function spStandaardNaam() {
   const z = state.zender === "" ? "alle zenders" : D.zenders[+state.zender][1];
   const p = state.prog === "" ? "" : ` · ${D.programmas[+state.prog]}`;
@@ -972,7 +989,20 @@ function spToonFormulier() {
         <option value="alles"${soort === "alles" ? " selected" : ""}>Alle ${nf.format(n)} nummers</option>
       </select>
     </label>
-    <label class="sp-veld" id="spAantalVeld">Hoeveel nummers (de eerste uit je lijst)
+    <label class="sp-veld">Hoe kiezen
+      <select id="spKeuze">
+        <option value="lijst"${vorig.keuze !== "random" ? " selected" : ""}>In de volgorde van de lijst</option>
+        <option value="random"${vorig.keuze === "random" ? " selected" : ""}>Willekeurig, vaak gedraaide nummers maken meer kans</option>
+      </select>
+    </label>
+    <label class="sp-veld" id="spSterkteVeld">Voorkeur voor vaak gedraaide nummers
+      <select id="spSterkte">
+        <option value="0.5"${vorig.sterkte === "0.5" ? " selected" : ""}>Licht</option>
+        <option value="1"${!["0.5", "2"].includes(vorig.sterkte) ? " selected" : ""}>Sterk (2x zo vaak gedraaid = 2x zoveel kans)</option>
+        <option value="2"${vorig.sterkte === "2" ? " selected" : ""}>Heel sterk (2x zo vaak gedraaid = 4x zoveel kans)</option>
+      </select>
+    </label>
+    <label class="sp-veld" id="spAantalVeld">Hoeveel nummers
       <input id="spAantal" type="number" min="1" max="${n}" step="1" inputmode="numeric" value="${Math.min(+vorig.aantal || 50, n)}">
     </label>
     <div class="sp-veld" id="spDuurVeld">Hoe lang
@@ -981,7 +1011,7 @@ function spToonFormulier() {
         <label><input id="spMin" type="number" min="0" max="59" step="5" inputmode="numeric" value="${+vorig.min || 0}"> min</label>
       </span>
     </div>
-    <p class="sp-uitleg">De nummers komen in dezelfde volgorde als in je lijst. Bij een speelduur worden nummers toegevoegd tot die duur bereikt is
+    <p class="sp-uitleg"><span id="spUitlegKeuze"></span> Bij een speelduur worden nummers toegevoegd tot die duur bereikt is
       (het laatste nummer kan er iets over gaan). De playlist is privé; je kunt ze in Spotify openbaar maken.
       Elk nummer wordt op Spotify opgezocht, reken op ongeveer een minuut per 150 nummers (de tweede keer gaat het sneller).</p>
     <div class="sp-acties">
@@ -992,20 +1022,30 @@ function spToonFormulier() {
   const toon = () => {
     const v = $("#spSoort").value;
     $("#spAantalVeld").hidden = v !== "aantal"; $("#spDuurVeld").hidden = v !== "duur";
+    const r = $("#spKeuze").value === "random";
+    $("#spSterkteVeld").hidden = !r;
+    $("#spUitlegKeuze").textContent = r
+      ? "Elke keer een andere selectie: hoe vaker een nummer gedraaid werd (binnen je filters), hoe meer kans, maar elk nummer kan erin komen."
+      : "De eerste nummers uit je lijst, in dezelfde volgorde.";
+    const nm = $("#spNaam"), std = spStandaardNaam();
+    if (nm.value === std || nm.value === std + " · willekeurig") nm.value = std + (r ? " · willekeurig" : "");
   };
+  $("#spKeuze").onchange = toon;
   $("#spSoort").onchange = toon; toon();
   for (const id of ["#spAantal", "#spUur", "#spMin"]) $(id).oninput = () => { $("#spAantal").setCustomValidity(""); $("#spUur").setCustomValidity(""); };
   $("#spMaak").onclick = async () => {
-    const v = $("#spSoort").value, wacht = { naam: $("#spNaam").value.trim() || spStandaardNaam(), nummers };
+    const v = $("#spSoort").value, keuze = $("#spKeuze").value, sterkte = $("#spSterkte").value;
+    const volgorde = keuze === "random" ? spGewogenWillekeurig(nummers, spKeerGedraaid(), +sterkte) : nummers;
+    const wacht = { naam: $("#spNaam").value.trim() || spStandaardNaam(), nummers: volgorde };
     const aantal = Math.floor(+$("#spAantal").value), uur = Math.max(0, +$("#spUur").value || 0), min = Math.max(0, +$("#spMin").value || 0);
     if (v === "aantal") {
       if (!(aantal >= 1)) { $("#spAantal").setCustomValidity("Vul een aantal in vanaf 1."); $("#spAantal").reportValidity(); return; }
-      wacht.nummers = nummers.slice(0, aantal);
+      wacht.nummers = volgorde.slice(0, aantal);
     } else if (v === "duur") {
       if (!(uur * 60 + min > 0)) { $("#spUur").setCustomValidity("Vul een speelduur in."); $("#spUur").reportValidity(); return; }
       wacht.duur = Math.round((uur * 60 + min) * 60000);
     }
-    lsSet(SP_KEUZE_KEY, JSON.stringify({ soort: v, aantal: aantal >= 1 ? aantal : undefined, uur, min }));
+    lsSet(SP_KEUZE_KEY, JSON.stringify({ keuze, sterkte, soort: v, aantal: aantal >= 1 ? aantal : undefined, uur, min }));
     if (!(await spAccess())) { spBody().innerHTML = `<p id="spVoortgang">Doorsturen naar Spotify…</p>`; return spInloggen(wacht); }
     spUitvoeren(wacht);
   };

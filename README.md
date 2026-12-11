@@ -46,6 +46,8 @@ De Spotify-knop opent de Spotify-app; in het detailvenster staat ook een link na
 
 Knop "Spotify-playlist van deze selectie" naast de teller: maakt van de nummers die je op dat
 moment ziet (met je filters) een privé-playlist in je Spotify-account.
+Bij "Hoe kiezen" kan je "Willekeurig" nemen: nummers worden gewogen geloot, hoe vaker gedraaid
+(binnen je filters), hoe meer kans. Werkt ook met een aantal nummers of een speelduur.
 
 Eenmalig nodig: een eigen Spotify-app (Spotify Premium vereist) op developer.spotify.com/dashboard,
 met als Redirect URI `https://ivesvanassche.github.io/vrt-playlists/`, gekozen API "Web API", en je
