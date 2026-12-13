@@ -78,3 +78,22 @@ MusicBrainz laat 1 vraag per seconde toe: per run worden maximaal 1200 nummers o
 de recentst gedraaide eerst. Niet gevonden: na 60 dagen opnieuw proberen. Alles in één keer: `python vrt_playlists.py --jaren 0`.
 Op de site staat het jaar naast het genre, en er is een filter per releasejaar (of "Onbekend").
 De filter "Nieuw in de laatste 24 uur" toont enkel nummers die dit jaar uitgebracht zijn of waarvan het jaar onbekend is.
+
+## Hitlijsten
+
+`hitlijsten.py` haalt de VRT-hitlijsten op van [hitnoteringen.be](https://www.hitnoteringen.be) (gewone webpagina's, geen sleutel nodig):
+MNM50, De Afrekening, Radio 2 Top 30 en Radio 1 Vox (wekelijks) en De Tijdloze, De Eindafrekening, MNM1000, Radio 2 Top 2000,
+Radio 1 Vox 100 en Radio Bene Evergreen 1000 (jaarlijks). Welke lijsten, staat bovenaan in `LIJSTEN`.
+
+- Elke editie wordt één keer opgehaald en bewaard in `data/hitlijsten/<lijst>.json` (het archief gaat terug tot 1970).
+  Per run maximaal 1500 nieuwe edities, dus het volledige archief komt er in een paar dagen.
+- `data/hitlijsten-site.json`: per gedraaid nummer in welke lijsten het stond, plaats nu, hoogste notering en hoe lang.
+- Workflow **Hitlijsten** draait elke dag na de VRT-playlists.
+
+Op de website:
+- bij elk nummer een label met de wekelijkse lijsten waar het nu in staat (bv. "MNM50 #3"), klik om de lijst te zien;
+- filter **Hitlijst**: nu in een hitlijst, ooit in een hitlijst, of per lijst;
+- in het detailvenster: tabel "In de hitlijsten" met plaats nu, hoogste notering, hoe lang en wanneer;
+- tab **Hitlijsten**: elke lijst en elke editie, met hoe vaak het nummer op de VRT-radio gedraaid werd, stijgers/dalers,
+  hartjes en Spotify-playlist (met de Spotify-links van hitnoteringen.be);
+- Export naar Excel heeft een kolom met de hoogste hitnoteringen.
