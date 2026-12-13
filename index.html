@@ -1374,10 +1374,14 @@ function vulHitlijsten() {
   if (!H) return;
   const opt = (v, t) => `<option value="${v}">${esc(t)}</option>`;
   const met = H.lijsten.map((l, i) => [l, i]).filter(([l]) => l.edities);
+  const week = met.filter(([l]) => l.soort === "week");
+  // per zender gegroepeerd, wekelijkse lijsten eerst
+  const zenders = [...new Set(met.map(([l]) => l.zender || "Andere"))];
+  const perZender = z => met.filter(([l]) => (l.zender || "Andere") === z).sort((a, b) => (a[0].soort !== "week") - (b[0].soort !== "week"));
   $("#fHit").innerHTML = opt("", "Alle nummers") + opt("nu", "Nu in een hitlijst") + opt("ooit", "Ooit in een hitlijst") +
-    `<optgroup label="Nu in">${met.map(([l, i]) => opt("l" + i, `${l.naam} (${editieLabel(l, l.laatste)})`)).join("")}</optgroup>` +
-    `<optgroup label="Ooit in">${met.map(([l, i]) => opt("o" + i, l.naam)).join("")}</optgroup>`;
-  $("#hlLijst").innerHTML = met.map(([l, i]) => opt(i, l.naam)).join("");
+    `<optgroup label="Nu in">${week.map(([l, i]) => opt("l" + i, `${l.naam} (${editieLabel(l, l.laatste)})`)).join("")}</optgroup>` +
+    zenders.map(z => `<optgroup label="Ooit in · ${esc(z)}">${perZender(z).map(([l, i]) => opt("o" + i, l.naam)).join("")}</optgroup>`).join("");
+  $("#hlLijst").innerHTML = zenders.map(z => `<optgroup label="${esc(z)}">${perZender(z).map(([l, i]) => opt(i, l.naam)).join("")}</optgroup>`).join("");
   state.hl = String(met[0][1]);
   $("#fHitWrap").hidden = false; $("#hitTab").hidden = false;
 }
