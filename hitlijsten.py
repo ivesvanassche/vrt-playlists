@@ -39,16 +39,40 @@ MAX_PER_RUN = 1500      # eerste keer: het archief over een paar dagen verdelen
 # De lijsten die in Gedraaid komen: (slug op hitnoteringen.be, korte naam, soort)
 # soort "week": wekelijkse lijst; "jaar": één editie per jaar (eindejaarslijsten)
 LIJSTEN = [
-    ("mnm50", "MNM50", "week"),
-    ("studio-brussel-de-afrekening", "De Afrekening", "week"),
-    ("vrt-radio-2-top-30", "Radio 2 Top 30", "week"),
-    ("vrt-radio-1-vox", "Radio 1 Vox", "week"),
-    ("de-tijdloze-100", "De Tijdloze", "jaar"),
-    ("studio-brussel-de-eindafrekening", "De Eindafrekening", "jaar"),
-    ("mnm1000", "MNM1000", "jaar"),
-    ("vrt-radio-2top-2000", "Radio 2 Top 2000", "jaar"),
-    ("vrt-radio-1-vox-100", "Radio 1 Vox 100", "jaar"),
-    ("radio-bene-evergreen1000", "Radio Bene Evergreen 1000", "jaar"),
+    # wekelijks
+    ("mnm50", "MNM50", "week", "MNM"),
+    ("studio-brussel-de-afrekening", "De Afrekening", "week", "Studio Brussel"),
+    ("vrt-radio-2-top-30", "Radio 2 Top 30", "week", "Radio 2"),
+    ("vrt-radio-1-vox", "Radio 1 Vox", "week", "Radio 1"),
+    # Studio Brussel
+    ("de-tijdloze-100", "De Tijdloze", "jaar", "Studio Brussel"),
+    ("studio-brussel-de-tijdloze-countdown", "De Tijdloze Countdown", "jaar", "Studio Brussel"),
+    ("studio-brussel-de-eindafrekening", "De Eindafrekening", "jaar", "Studio Brussel"),
+    ("top-30-van-de-afrekening", "Top 30 van De Afrekening", "jaar", "Studio Brussel"),
+    ("de-zwaarste-lijst", "De Zwaarste Lijst", "jaar", "Studio Brussel"),
+    ("eigen-kweek", "Eigen Kweek", "jaar", "Studio Brussel"),
+    ("greatest-switch", "Greatest Switch", "jaar", "Studio Brussel"),
+    ("hooray-100", "Hooray 100", "jaar", "Studio Brussel"),
+    ("studio-brussel-de-500-van-de-jaren-nul", "De 500 van de jaren nul", "jaar", "Studio Brussel"),
+    ("top-100-van-deze-eeuw", "Top 100 van deze eeuw", "jaar", "Studio Brussel"),
+    ("studio-brussel-untz-anthems", "Untz Anthems", "jaar", "Studio Brussel"),
+    ("de-tijdloze-tijd-voor-80", "Tijd voor 80", "jaar", "Studio Brussel"),
+    ("de-tijdloze-tijd-voor-90", "Tijd voor 90", "jaar", "Studio Brussel"),
+    ("tijd-voor-bob-dylan", "Tijd voor Bob Dylan", "jaar", "Studio Brussel"),
+    ("tijd-voor-prince", "Tijd voor Prince", "jaar", "Studio Brussel"),
+    ("tijd-voor-u2", "Tijd voor U2", "jaar", "Studio Brussel"),
+    # Radio 1
+    ("vrt-radio-1-vox-100", "Radio 1 Vox 100", "jaar", "Radio 1"),
+    ("100-op-1", "100 op 1", "jaar", "Radio 1"),
+    ("belpop-100", "Belpop 100", "jaar", "Radio 1"),
+    ("classics-100-1000", "Classics 100/1000", "jaar", "Radio 1"),
+    ("de-lage-landenlijst", "De Lage Landenlijst", "jaar", "Radio 1"),
+    ("Slow-top-5", "Slow Top 5", "jaar", "Radio 1"),
+    ("studio-france", "Studio France", "jaar", "Radio 1"),
+    # MNM, Radio 2, Radio Bene
+    ("mnm1000", "MNM1000", "jaar", "MNM"),
+    ("vrt-radio-2top-2000", "Radio 2 Top 2000", "jaar", "Radio 2"),
+    ("radio-bene-evergreen1000", "Radio Bene Evergreen 1000", "jaar", "Radio Bene"),
 ]
 
 sessie = requests.Session()
@@ -73,7 +97,7 @@ def haal(url: str, tries: int = 4) -> str | None:
 
 def alle_edities() -> dict[str, list[str]]:
     """Per lijst de edities ("2026-50", "2025", ...) volgens de sitemap."""
-    slugs = {s for s, _, _ in LIJSTEN}
+    slugs = {l[0] for l in LIJSTEN}
     uit: dict[str, set] = {s: set() for s in slugs}
     xml = haal(f"{BASIS}/sitemap.xml") or ""
     paginas = [html.unescape(u) for u in re.findall(r"<loc>([^<]*sitemap-episodes[^<]*)</loc>", xml)]
@@ -85,6 +109,10 @@ def alle_edities() -> dict[str, list[str]]:
             m = re.search(r"/hitlijsten/([^/]+)/([^/?#]+)/?$", url)
             if m and m.group(1) in slugs:
                 uit[m.group(1)].add(m.group(2))
+    for s in slugs:   # de sitemap mist soms edities: ook de pagina van de lijst zelf bekijken
+        time.sleep(PAUZE / 2)
+        for e in re.findall(rf'href="/hitlijsten/{re.escape(s)}/([^"/?#]+)/?"', haal(f"{BASIS}/hitlijsten/{s}") or ""):
+            uit[s].add(e)
     return {s: sorted(e) for s, e in uit.items()}
 
 
@@ -165,7 +193,7 @@ def sleutels(artiest: str, titel: str) -> list[str]:
 
 
 def verwerk() -> None:
-    lijsten = [laad(s, n, so) for s, n, so in LIJSTEN]
+    lijsten = [laad(s, n, so) for s, n, so, _ in LIJSTEN]
     # Gedraaide nummers: hun sleutel zoals de website die berekent
     gedraaid: dict[str, str] = {}
     reserve: dict[str, str] = {}
@@ -178,7 +206,7 @@ def verwerk() -> None:
                 reserve.setdefault(rk, k)
     stats: dict[str, list] = {}
     meta = []
-    for li, ((slug, _, _), d) in enumerate(zip(LIJSTEN, lijsten)):
+    for li, ((slug, _, _, zender), d) in enumerate(zip(LIJSTEN, lijsten)):
         edities = list(d["edities"])
         laatste = edities[-1] if edities else ""
         per: dict[int, list] = {}      # nummer -> [nu, hoogste, aantal, eerste, laatste]
@@ -199,7 +227,7 @@ def verwerk() -> None:
             k = gedraaid.get(hk) or gedraaid.get(rk) or reserve.get(rk)
             if k:
                 stats.setdefault(k, []).append([li, *s])
-        meta.append({"slug": slug, "naam": d["naam"], "soort": d["soort"], "laatste": laatste,
+        meta.append({"slug": slug, "naam": d["naam"], "soort": d["soort"], "zender": zender, "laatste": laatste,
                      "edities": len(edities), "eerste": edities[0] if edities else ""})
     for v in stats.values():   # beste notering eerst
         v.sort(key=lambda x: (x[1] == 0, x[2]))
@@ -226,7 +254,7 @@ def main() -> int:
         print(f"Hitlijsten: {e}")
         verwerk()
         return 1
-    lijsten = {s: laad(s, n, so) for s, n, so in LIJSTEN if not args.lijst or s in args.lijst}
+    lijsten = {s: laad(s, n, so) for s, n, so, _ in LIJSTEN if not args.lijst or s in args.lijst}
     # nieuwste eerst, zodat de actuele lijsten er meteen zijn en het archief daarna aangevuld wordt
     te_doen = sorted(((e, s) for s in lijsten for e in edities[s] if e not in lijsten[s]["edities"]),
                      key=lambda x: (x[0][:4], x[0]), reverse=True)
