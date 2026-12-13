@@ -357,12 +357,12 @@ def vul_genres(plays: list[dict], max_nieuw: int = GENRES_PER_RUN) -> None:
         print(f"Genres ophalen lukte niet ({type(e).__name__}); volgende keer opnieuw.")
 
 
-def vul_jaren(plays: list[dict], max_nieuw: int = JAREN_PER_RUN) -> None:
+def vul_jaren(plays: list[dict], max_nieuw: int = JAREN_PER_RUN, max_minuten: float = 15) -> None:
     """Releasejaren opzoeken voor de nummers op de website, de recentst gedraaide eerst."""
     zichtbaar = [p for p in plays if ZENDERS.get(p["zender"], {}).get("op_site", True)]
     zichtbaar.sort(key=lambda p: p["start"], reverse=True)
     try:
-        Jaren(JAREN).vul([(hoofdartiest(p["artiest"]), zonder_live(p["titel"])) for p in zichtbaar], max_nieuw=max_nieuw)
+        Jaren(JAREN).vul([(hoofdartiest(p["artiest"]), zonder_live(p["titel"])) for p in zichtbaar], max_nieuw=max_nieuw, max_minuten=max_minuten)
     except Exception as e:   # jaren zijn extra: een probleem bij MusicBrainz mag de rest niet tegenhouden
         print(f"Releasejaren ophalen lukte niet ({type(e).__name__}); volgende keer opnieuw.")
 
@@ -384,7 +384,7 @@ def main() -> int:
         return 0
     if args.jaren is not None:
         plays = laad_plays()
-        vul_jaren(plays, args.jaren)
+        vul_jaren(plays, args.jaren, max_minuten=0)
         verwerk(plays)
         return 0
 

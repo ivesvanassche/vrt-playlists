@@ -94,8 +94,10 @@ class Jaren:
         return min(jaren) if jaren else None
 
     # ---------- aanvullen ----------
-    def vul(self, lijst, max_nieuw: int = 1200, bewaar_elke: int = 200) -> int:
-        """lijst: (artiest, titel), belangrijkste eerst. max_nieuw=0: geen maximum."""
+    def vul(self, lijst, max_nieuw: int = 1200, bewaar_elke: int = 200, max_minuten: float = 15) -> int:
+        """lijst: (artiest, titel), belangrijkste eerst. max_nieuw=0: geen maximum.
+        max_minuten: stoppen na zoveel minuten (MusicBrainz is vanuit GitHub soms erg traag); 0 = geen limiet."""
+        einde = time.monotonic() + max_minuten * 60 if max_minuten else None
         vandaag = datetime.date.today()
 
         def nodig(k):
@@ -114,6 +116,9 @@ class Jaren:
               f" (ongeveer {max(1, round(te_doen * 1.2 / 60))} minuten)…", flush=True)
         gedaan = gevonden = 0
         for k, artiest, titel in uniek[:te_doen]:
+            if einde and time.monotonic() > einde:
+                print(f"Releasejaren: tijdslimiet van {max_minuten:g} minuten bereikt na {gedaan} nummers. Volgende keer verder.")
+                break
             try:
                 j = self._zoek(artiest, titel)
             except RuntimeError as e:              # stoppen zonder dit nummer als "niet gevonden" te onthouden
