@@ -149,12 +149,14 @@ def laad(slug: str, naam: str, soort: str) -> dict:
     d.update(naam=naam, soort=soort)
     d.setdefault("nummers", [])
     d.setdefault("edities", {})
+    d.setdefault("leeg", [])   # edities waarvan de pagina wel bestaat maar geen nummers bevat
     return d
 
 
 def bewaar(slug: str, d: dict) -> None:
     MAP.mkdir(parents=True, exist_ok=True)
     d["edities"] = dict(sorted(d["edities"].items()))
+    d["leeg"] = sorted(set(d["leeg"]))
     pad(slug).write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
@@ -256,16 +258,23 @@ def main() -> int:
         return 1
     lijsten = {s: laad(s, n, so) for s, n, so, _ in LIJSTEN if not args.lijst or s in args.lijst}
     # nieuwste eerst, zodat de actuele lijsten er meteen zijn en het archief daarna aangevuld wordt
-    te_doen = sorted(((e, s) for s in lijsten for e in edities[s] if e not in lijsten[s]["edities"]),
+    te_doen = sorted(((e, s) for s in lijsten for e in edities[s]
+                      if e not in lijsten[s]["edities"] and e not in lijsten[s]["leeg"]),
                      key=lambda x: (x[0][:4], x[0]), reverse=True)
     if args.max:
         te_doen = te_doen[:args.max]
     print(f"Hitlijsten: {len(te_doen)} nieuwe edities ophalen…", flush=True)
-    gedaan = mislukt = 0
+    gedaan = mislukt = leeg = 0
     for e, s in te_doen:
         time.sleep(args.pauze)
         pagina = haal(f"{BASIS}/hitlijsten/{s}/{e}")
         rijen = lees_editie(pagina) if pagina else []
+        if not rijen and pagina and '<ol class="chart"' in pagina:
+            # De pagina bestaat, maar de lijst is leeg (bv. MNM50 2024-31): onthouden en niet elke dag opnieuw proberen.
+            lijsten[s]["leeg"].append(e)
+            leeg += 1
+            print(f"  {s} {e}: lege lijst op hitnoteringen.be, wordt voortaan overgeslagen")
+            continue
         if not rijen:
             mislukt += 1
             print(f"  {s} {e}: niets gevonden")
@@ -280,9 +289,9 @@ def main() -> int:
             print(f"  {gedaan} van {len(te_doen)} edities…", flush=True)
     for slug, d in lijsten.items():
         bewaar(slug, d)
-    print(f"Hitlijsten: {gedaan} edities opgehaald, {mislukt} mislukt.")
+    print(f"Hitlijsten: {gedaan} edities opgehaald, {leeg} leeg, {mislukt} mislukt.")
     verwerk()
-    return 0 if gedaan or not te_doen else 1
+    return 0 if gedaan or leeg or not mislukt else 1
 
 
 if __name__ == "__main__":
