@@ -150,13 +150,16 @@ def laad(slug: str, naam: str, soort: str) -> dict:
     d.setdefault("nummers", [])
     d.setdefault("edities", {})
     d.setdefault("leeg", [])   # edities waarvan de pagina wel bestaat maar geen nummers bevat
+    d.setdefault("lopend", [])  # edities die tijdens de uitzending nog aangevuld worden (bv. Tijdloze Countdown)
+    d.setdefault("klaar", [])   # jaarlijsten van dit jaar die na de uitzending volledig zijn
     return d
 
 
 def bewaar(slug: str, d: dict) -> None:
     MAP.mkdir(parents=True, exist_ok=True)
     d["edities"] = dict(sorted(d["edities"].items()))
-    d["leeg"] = sorted(set(d["leeg"]))
+    for k in ("leeg", "lopend", "klaar"):
+        d[k] = sorted(set(d[k]))
     pad(slug).write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
@@ -263,17 +266,45 @@ def main() -> int:
                      key=lambda x: (x[0][:4], x[0]), reverse=True)
     if args.max:
         te_doen = te_doen[:args.max]
+    # Lijsten die live aangevuld worden opnieuw ophalen tot ze af zijn. Jaarlijsten van dit jaar
+    # (of het volgende) die nog niet als klaar gemarkeerd zijn, ook: zo wordt een lopende lijst
+    # die al eerder opgehaald werd, toch opgemerkt.
+    jaar = datetime.datetime.now(TZ).year
+    soort = {l[0]: l[2] for l in LIJSTEN}
+    opnieuw = [(e, s) for s, d in lijsten.items() for e in d["edities"]
+               if e in d["lopend"] or (soort[s] == "jaar" and e[:4].isdigit() and int(e[:4]) >= jaar
+                                       and e not in d["klaar"])]
+    te_doen = opnieuw + [x for x in te_doen if x not in opnieuw]
     print(f"Hitlijsten: {len(te_doen)} nieuwe edities ophalen…", flush=True)
-    gedaan = mislukt = leeg = 0
+    gedaan = mislukt = leeg = later = 0
     for e, s in te_doen:
         time.sleep(args.pauze)
         pagina = haal(f"{BASIS}/hitlijsten/{s}/{e}")
         rijen = lees_editie(pagina) if pagina else []
+        bestond = e in lijsten[s]["edities"]
+        if rijen and pagina and soort[s] == "jaar":
+            d = lijsten[s]
+            if "tijdens de uitzending bijgewerkt" in pagina.lower():
+                d["lopend"].append(e)
+                print(f"  {s} {e}: wordt nog aangevuld ({len(rijen)} nummers)")
+            else:
+                d["lopend"] = [x for x in d["lopend"] if x != e]
+                if e[:4].isdigit() and int(e[:4]) >= jaar:
+                    d["klaar"].append(e)
+        if bestond and not rijen:
+            print(f"  {s} {e}: opnieuw ophalen gaf niets, bestaande gegevens blijven")
+            continue
         if not rijen and pagina and '<ol class="chart"' in pagina:
             # De pagina bestaat, maar de lijst is leeg (bv. MNM50 2024-31): onthouden en niet elke dag opnieuw proberen.
             lijsten[s]["leeg"].append(e)
             leeg += 1
             print(f"  {s} {e}: lege lijst op hitnoteringen.be, wordt voortaan overgeslagen")
+            continue
+        if not rijen and pagina and "volledige lijst verschijnt op deze pagina" in pagina.lower():
+            # Aankondiging van een lijst die nog uitgezonden moet worden (bv. De Tijdloze vóór 31/12):
+            # geen fout, en niet als leeg onthouden, zodat ze na de uitzending wel opgehaald wordt.
+            later += 1
+            print(f"  {s} {e}: nog niet uitgezonden, later opnieuw")
             continue
         if not rijen:
             mislukt += 1
@@ -289,9 +320,9 @@ def main() -> int:
             print(f"  {gedaan} van {len(te_doen)} edities…", flush=True)
     for slug, d in lijsten.items():
         bewaar(slug, d)
-    print(f"Hitlijsten: {gedaan} edities opgehaald, {leeg} leeg, {mislukt} mislukt.")
+    print(f"Hitlijsten: {gedaan} edities opgehaald, {leeg} leeg, {later} nog niet uitgezonden, {mislukt} mislukt.")
     verwerk()
-    return 0 if gedaan or leeg or not mislukt else 1
+    return 0 if gedaan or leeg or later or not mislukt else 1
 
 
 if __name__ == "__main__":
