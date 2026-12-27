@@ -3,6 +3,9 @@ name: VRT radio playlists
 on:
   schedule:
     - cron: "17 4 * * *"   # elke dag rond 05:17 Belgische tijd (winter)
+    # Oudejaarsnacht, 00:10 en 00:45 Belgische tijd: de laatste nummers van het jaar ophalen en de Top 2000 afsluiten
+    - cron: "10 23 31 12 *"
+    - cron: "45 23 31 12 *"
   workflow_dispatch:        # handmatig starten via de Actions-tab
 
 permissions:
@@ -23,6 +26,8 @@ jobs:
       - run: pip install requests
       - name: Nieuwe nummers ophalen
         run: python -u vrt_playlists.py --alleen-ophalen
+      - name: Top 2000 berekenen
+        run: python -u top2000.py
       - name: Nieuwe nummers op de site zetten
         if: always()
         run: |
@@ -33,10 +38,15 @@ jobs:
           git commit -m "VRT playlists $(date +%F)"
           git pull --rebase
           git push
+      # Genres en jaren opzoeken duurt lang: niet in oudejaarsnacht, dan telt enkel de Top 2000
       - name: Genres opzoeken
+        if: ${{ !contains(github.event.schedule, ' 31 12 ') }}
         run: python -u vrt_playlists.py --genres
       - name: Releasejaren opzoeken
+        if: ${{ !contains(github.event.schedule, ' 31 12 ') }}
         run: python -u vrt_playlists.py --jaren
+      - name: Top 2000 bijwerken met de nieuwe jaren
+        run: python -u top2000.py
       - name: Genres en releasejaren op de site zetten
         if: always()
         run: |

@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gedraaid</title>
+<script>
+// Terug van het inloggen bij Spotify vanuit de Top 2000: Spotify kent alleen dit adres, dus hier doorsturen
+try { if (sessionStorage.getItem("sp-doel") === "top2000" && /[?&](code|error)=/.test(location.search)) { sessionStorage.removeItem("sp-doel"); location.replace("top2000.html" + location.search); } } catch {}
+</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📻</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,6 +52,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 "
 .masthead { display: flex; align-items: end; gap: 1rem; flex-wrap: wrap; }
 .masthead h1 { margin: 0; font: 800 clamp(3rem, 11vw, 6rem)/.85 "Big Shoulders Display", sans-serif; letter-spacing: -.01em; }
 .onair { display: inline-flex; align-items: center; gap: .45rem; color: var(--onair); font-weight: 700; font-size: .9rem; margin-bottom: .55rem; }
+.topknop { color: var(--ink); font-weight: 600; font-size: .9rem; margin-bottom: .55rem; }
 .onair::before { content: ""; width: .65rem; height: .65rem; border-radius: 50%; background: var(--onair); }
 #sub { margin: .8rem 0 0; color: var(--muted); max-width: 46rem; }
 
@@ -216,6 +221,7 @@ footer #foot { flex-basis: 100%; }
   <header class="masthead">
     <h1>Gedraaid</h1>
     <span class="onair">Playlists van de VRT-radio</span>
+    <a class="topknop" href="top2000.html">🏆 Top 2000</a>
     <button class="synk-knop" id="syncKnop" aria-expanded="false" aria-controls="syncPaneel">⇄ Vinkjes delen</button>
   </header>
   <div class="sync" id="syncPaneel" hidden>

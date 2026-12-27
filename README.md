@@ -80,6 +80,20 @@ de recentst gedraaide eerst. Niet gevonden: na 60 dagen opnieuw proberen. Alles 
 Op de site staat het jaar naast het genre, en er is een filter per releasejaar (of "Onbekend").
 De filter "Nieuw in de laatste 24 uur" toont enkel nummers die dit jaar uitgebracht zijn of waarvan het jaar onbekend is.
 
+## Top 2000
+
+`top2000.html` telt af van 2000 naar 1, met weetjes, statistieken en een lijst van wat je al hoorde.
+`top2000.py` berekent de lijst (`data/top2000-2026.json`) bij elke run van de workflow:
+meest gedraaid eerst, bij een gelijke stand het oudste releasejaar, daarna de vroegste eerste keer gedraaid.
+Nummers met een onbekend jaar komen na de gekende jaren. Kerstnummers tellen mee (`KERST_MEETELLEN`).
+
+- De lijst is voorlopig tot het laatste nummer van 31 december gedraaid is. Kort na middernacht haalt de workflow
+  die nummers op en wordt de lijst definitief; daarna verandert ze niet meer (tenzij met `python top2000.py --opnieuw`).
+- `data/top2000-zelfde.json`: nummers en artiesten die de zenders op twee manieren schrijven ("Gorky" en "Gorki").
+- `data/top2000-jaren.json`: verbeterde releasejaren, gaan voor op MusicBrainz (dat soms het jaar van een heruitgave geeft).
+- Afspelen gebeurt in Spotify zelf (Premium), met dezelfde Client ID als de playlistknop. De pagina maakt één keer een
+  playlist van 2000 naar 1 en telt daarna vanzelf mee met wat er speelt.
+
 ## Hitlijsten
 
 `hitlijsten.py` haalt de VRT-hitlijsten op van [hitnoteringen.be](https://www.hitnoteringen.be) (gewone webpagina's, geen sleutel nodig):

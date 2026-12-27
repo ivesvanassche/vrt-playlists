@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Top 2000 van Gedraaid</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏆</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Zelfde kleuren en letters als index.html (Gedraaid) */
+:root {
+  --bg: #e8ebf1; --surface: #f6f7fa; --ink: #1b1d2e; --muted: #5a5f77; --line: #d2d6e1;
+  --onair: #d7263d; --onair-soft: #f6d8dc; --meter: #2f3a66; --ok: #1a8f4c;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12141f; --surface: #1a1d2c; --ink: #e8e9f1; --muted: #9da2bd; --line: #2c3046;
+    --onair: #ff5a6e; --onair-soft: #3b1d25; --meter: #8f9ee0; --ok: #1a8f4c;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 "Instrument Sans", system-ui, sans-serif; }
+.wrap { max-width: 62rem; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+:focus-visible { outline: 3px solid var(--onair); outline-offset: 2px; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.big { font-family: "Big Shoulders Display", system-ui, sans-serif; }
+
+header { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.2rem; }
+header h1 { margin: 0; font: 800 2.4rem/1 "Big Shoulders Display", sans-serif; }
+header a { color: var(--muted); font-size: .9rem; }
+.seg { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.seg button { font-weight: 600; font-size: .92rem; line-height: 1; color: var(--muted); background: none; border: 0; border-radius: 999px; padding: .55rem .95rem; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+header .seg { margin-left: auto; }
+.voorlopig { margin: 1rem 0 0; padding: .6rem .9rem; border-radius: 10px; background: var(--onair-soft); font-size: .92rem; }
+
+/* Aftellen */
+.balk { height: 6px; border-radius: 3px; background: var(--line); margin: 1.4rem 0 .4rem; overflow: hidden; }
+.balk i { display: block; height: 100%; background: var(--onair); }
+.stand { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 1rem; color: var(--muted); font-size: .88rem; }
+.nu { display: grid; grid-template-columns: auto 1fr; gap: 0 2rem; align-items: center; margin: 1.6rem 0 1.2rem; min-height: 11rem; }
+.nr { font-weight: 800; font-size: clamp(5.5rem, 21vw, 13rem); line-height: .8; color: var(--onair); letter-spacing: -.02em; }
+.titel { margin: 0; font-weight: 800; font-size: clamp(1.9rem, 5vw, 3.2rem); line-height: 1; overflow-wrap: anywhere; }
+.artiest { margin: .4rem 0 0; font-size: 1.25rem; font-weight: 600; overflow-wrap: anywhere; }
+.meta { margin: .3rem 0 0; color: var(--muted); }
+.knoppen { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.knop { font-weight: 600; font-size: .95rem; line-height: 1; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: .8rem 1.2rem; text-decoration: none; color: var(--ink); }
+.knop:hover { border-color: var(--muted); }
+.knop:disabled { opacity: .45; cursor: default; }
+.knop.hoofd { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.knop.spot { background: var(--ok); color: #fff; border-color: var(--ok); }
+.spring { display: inline-flex; gap: .4rem; align-items: center; color: var(--muted); font-size: .9rem; margin-left: auto; }
+input, select { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: .5rem .6rem; }
+.spring input { width: 5rem; }
+#spStatus { min-height: 1.5rem; margin: .7rem 0 0; color: var(--muted); font-size: .9rem; }
+#spStatus.fout { color: var(--onair); font-weight: 600; }
+.kaarten { display: grid; grid-template-columns: 1.25fr 1fr; gap: 1rem; margin-top: 1rem; }
+.kaart { background: var(--surface); border-radius: 14px; padding: 1.1rem 1.25rem; min-width: 0; }
+.kaart h2 { margin: 0 0 .7rem; font-size: 1rem; font-weight: 700; }
+.kaart h2 small { font-weight: 400; color: var(--muted); }
+.weetjes { margin: 0; padding: 0; list-style: none; display: grid; gap: .65rem; }
+.weetjes li { padding-left: 1.1rem; position: relative; }
+.weetjes li::before { content: ""; position: absolute; left: 0; top: .55em; width: .45rem; height: .45rem; border-radius: 50%; background: var(--onair); }
+.tussen { grid-column: 1 / -1; }
+.breed { grid-column: 1 / -1; }
+
+/* Grafieken: één reeks, dus één kleur en geen legende */
+.rijen { display: grid; grid-template-columns: minmax(5.5rem, auto) 1fr 3.2rem; gap: .4rem .7rem; align-items: center; font-size: .9rem; }
+.rijen .lab { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 13rem; }
+.rijen .spoor { height: 12px; }
+.rijen .spoor i { display: block; height: 100%; background: var(--meter); border-radius: 0 4px 4px 0; min-width: 2px; }
+.rijen .w { font-variant-numeric: tabular-nums; text-align: right; }
+.rijen .nul { color: var(--muted); }
+.kolommen { display: flex; align-items: flex-end; gap: 2px; height: 7rem; border-bottom: 1px solid var(--line); }
+.kolommen span { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; font-size: .78rem; }
+.kolommen i { width: 100%; max-width: 24px; background: var(--meter); border-radius: 4px 4px 0 0; }
+.kolommen span:hover i { background: var(--onair); }
+.assen { display: flex; gap: 2px; color: var(--muted); font-size: .78rem; margin-top: .25rem; }
+.assen span { flex: 1; min-width: 0; text-align: center; white-space: nowrap; }
+.assen.uiteinden { justify-content: space-between; }
+.assen.uiteinden span { flex: none; }
+
+/* Lijst */
+.filters { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; margin: 1.4rem 0 .6rem; }
+.filters input[type=search] { flex: 1 1 14rem; border-radius: 999px; padding: .6rem 1rem; }
+.filters label { display: inline-flex; gap: .45rem; align-items: center; font-size: .92rem; color: var(--muted); }
+.filters .aantal { color: var(--muted); font-size: .88rem; }
+ol.lijst { list-style: none; margin: 0; padding: 0; }
+ol.lijst li { border-bottom: 1px solid var(--line); }
+ol.lijst button { display: grid; grid-template-columns: 4rem 1fr auto; gap: 0 1rem; align-items: center; width: 100%; text-align: left; background: none; border: 0; padding: .6rem 0; }
+ol.lijst button:hover b { text-decoration: underline; text-underline-offset: 3px; }
+ol.lijst .p { font: 700 1.6rem/1 "Big Shoulders Display", sans-serif; text-align: right; color: var(--muted); }
+ol.lijst li.actief .p { color: var(--onair); }
+ol.lijst small { color: var(--muted); font-size: .85rem; }
+ol.lijst .n { color: var(--muted); font-size: .88rem; white-space: nowrap; }
+.leeg { color: var(--muted); padding: 2rem 0; }
+
+/* Statistieken */
+.tegels { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.8rem, 1fr)); gap: 1rem; margin-top: 1rem; }
+.tegel { background: var(--surface); border-radius: 14px; padding: .9rem 1.1rem; }
+.tegel span { color: var(--muted); font-size: .88rem; }
+.tegel b { display: block; font-size: 1.7rem; font-weight: 600; line-height: 1.2; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; }
+.records { margin: 0; display: grid; gap: .55rem; }
+.records div { display: grid; grid-template-columns: 11rem 1fr; gap: 0 1rem; }
+.records dt { color: var(--muted); }
+.records dd { margin: 0; }
+footer { margin-top: 2rem; color: var(--muted); font-size: .85rem; }
+
+dialog { width: min(32rem, 100vw - 1.5rem); border: 0; border-radius: 16px; background: var(--surface); color: var(--ink); padding: 1.4rem; }
+dialog::backdrop { background: rgb(10 12 24 / .55); }
+dialog h2 { margin: 0 0 .6rem; font-size: 1.2rem; }
+dialog p { margin: 0 0 .9rem; }
+@media (max-width: 44rem) {
+  header .seg { margin-left: 0; }
+  .nu { grid-template-columns: 1fr; gap: 1rem; }
+  .kaarten, .stats { grid-template-columns: 1fr; }
+  .spring { margin-left: 0; }
+  .records div { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Top 2000 <span id="jaar"></span></h1>
+    <a href="./">Naar Gedraaid</a>
+    <div class="seg" role="group" aria-label="Weergave">
+      <button data-tab="tellen" aria-pressed="true">Aftellen</button>
+      <button data-tab="lijst" aria-pressed="false">Lijst</button>
+      <button data-tab="stats" aria-pressed="false">Statistieken</button>
+    </div>
+  </header>
+  <p class="voorlopig" id="voorlopig" hidden></p>
+  <p id="laden">Lijst laden…</p>
+
+  <main id="tellen" hidden>
+    <div class="balk"><i id="balk"></i></div>
+    <div class="stand"><span id="standL"></span><span id="standR"></span></div>
+    <section class="nu" aria-live="polite">
+      <div class="nr big" id="nr"></div>
+      <div>
+        <h2 class="titel big" id="titel"></h2>
+        <p class="artiest" id="artiest"></p>
+        <p class="meta" id="meta"></p>
+      </div>
+    </section>
+    <div class="knoppen">
+      <button class="knop" id="vorige">Vorige</button>
+      <button class="knop hoofd" id="volgende">Volgende</button>
+      <button class="knop spot" id="speel">Afspelen op Spotify</button>
+      <a class="knop" id="zoek">Open in Spotify</a>
+      <form class="spring" id="spring"><label for="naar">Ga naar</label> <input id="naar" inputmode="numeric" autocomplete="off"> <button class="knop">Ga</button></form>
+    </div>
+    <p id="spStatus" role="status"></p>
+    <div class="kaarten" id="kaarten"></div>
+  </main>
+
+  <main id="lijst" hidden>
+    <div class="filters">
+      <input type="search" id="q" placeholder="Zoek artiest, titel of jaar" aria-label="Zoek artiest, titel of jaar">
+      <label><input type="checkbox" id="alles"> Toon ook wat nog moet komen</label>
+      <span class="aantal" id="aantal"></span>
+    </div>
+    <ol class="lijst" id="rijen"></ol>
+    <button class="knop" id="meer" hidden>Toon meer</button>
+  </main>
+
+  <main id="stats" hidden>
+    <div class="filters">
+      <div class="seg" role="group" aria-label="Welke nummers">
+        <button data-bereik="gehoord" aria-pressed="true">Al gehoord</button>
+        <button data-bereik="alles" aria-pressed="false">Hele lijst (verklapt de top)</button>
+      </div>
+    </div>
+    <div id="statsIn"></div>
+  </main>
+  <footer id="foot"></footer>
+</div>
+
+<dialog id="dlg"><div id="dlgIn"></div></dialog>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const nf = new Intl.NumberFormat("nl-BE");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
+const lsJson = (k, d) => { try { return JSON.parse(lsGet(k)) ?? d; } catch { return d; } };
+const JAAR = 2026, STAND = `top2000-${JAAR}-stand`;
+let D, N, TOTAAL;                                  // D.nummers[0] is nummer 1
+let st = { pos: 0, laagst: 0 };                    // pos: huidig nummer (0 = nog niet begonnen), laagst: hoe ver je al bent
+let tab = "tellen", bereik = "gehoord", toon = 200;
+
+const MAAND = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
+const song = nr => N[nr - 1];
+const datum = iso => { const [, m, d] = iso.split("-").map(Number); return `${d} ${MAAND[m - 1]}`; };
+const dagPlus = (iso, n) => { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const klok = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+function duur(sec) {
+  const u = Math.round(sec / 3600);
+  if (u < 1) return `${Math.max(1, Math.round(sec / 60))} minuten`;
+  if (u < 48) return `${u} uur`;
+  const r = u % 24; return `${Math.floor(u / 24)} dagen${r ? ` en ${r} uur` : ""}`;
+}
+const som = (a, f = x => x) => a.reduce((t, x) => t + f(x), 0);
+const tel = (a, f) => { const m = new Map(); for (const x of a) for (const k of [f(x)].flat()) if (k) m.set(k, (m.get(k) || 0) + 1); return [...m].sort((x, y) => y[1] - x[1]); };
+const gehoord = () => st.laagst ? N.slice(st.laagst - 1) : [];
+
+/* ---------- Grafieken ---------- */
+const balken = (rijen, max = Math.max(1, ...rijen.map(r => r[1]))) => `<div class="rijen">${rijen.map(([l, n]) =>
+  `<span class="lab" title="${esc(l)}">${esc(l)}</span><span class="spoor">${n ? `<i style="width:${n / max * 100}%"></i>` : ""}</span><span class="w${n ? "" : " nul"}">${nf.format(n)}</span>`).join("")}</div>`;
+const kolommen = (rijen, waarde = false) => {
+  const max = Math.max(1, ...rijen.map(r => r[1]));
+  return `<div class="kolommen">${rijen.map(([l, n]) => `<span title="${esc(l)}: ${nf.format(n)}">${waarde && n ? nf.format(n) : ""}<i style="height:${n / max * (waarde ? 82 : 100)}%"></i></span>`).join("")}</div>`;
+};
+
+/* ---------- Aftellen ---------- */
+function bewaar() { lsSet(STAND, JSON.stringify(st)); }
+function ga(nr) {
+  st.pos = Math.min(TOTAAL, Math.max(1, nr));
+  st.laagst = st.laagst ? Math.min(st.laagst, st.pos) : st.pos;
+  bewaar(); teken();
+}
+function tussenstand(nr) {   // bij 1900, 1800, ... een blik op het voorbije honderdtal
+  if (nr % 100 !== 0 || nr === TOTAAL) return "";
+  const blok = N.slice(nr, nr + 100), jaren = blok.map(s => s.j).filter(Boolean).sort((a, b) => a - b);
+  const [art, n] = tel(blok, s => s.h)[0], z = D.zenders.map((naam, i) => [naam, som(blok, s => s.z[i])]).sort((a, b) => b[1] - a[1])[0];
+  return `<section class="kaart tussen"><h2>Tussenstand: nummers ${nf.format(nr + 100)} tot ${nf.format(nr + 1)}</h2>
+    <ul class="weetjes"><li>De middelste plaat van dit honderdtal komt uit ${jaren[jaren.length >> 1] || "een onbekend jaar"}.</li>
+    <li>${n > 1 ? `${esc(art)} stond er het vaakst in: ${n} keer.` : "Honderd nummers van honderd verschillende artiesten."}</li>
+    <li>${esc(z[0])} draaide deze nummers het meest: ${nf.format(z[1])} keer.</li></ul></section>`;
+}
+function teken() {
+  if (tab === "lijst") return tekenLijst();
+  if (tab === "stats") return tekenStats();
+  const nr = st.pos, rest = nr ? N.slice(0, nr) : N;
+  $("#balk").style.width = (nr ? (TOTAAL - nr + 1) / TOTAAL * 100 : 0) + "%";
+  $("#vorige").disabled = !nr || nr === TOTAAL; $("#volgende").disabled = nr === 1;
+  $("#volgende").textContent = nr ? "Volgende" : `Start bij ${TOTAAL}`;
+  $("#zoek").hidden = !nr;
+  if (!nr) {
+    $("#standL").textContent = "Nog niet begonnen"; $("#standR").textContent = "";
+    $("#nr").textContent = TOTAAL; $("#titel").textContent = "Klaar voor het aftellen";
+    $("#artiest").textContent = `${nf.format(TOTAAL)} nummers, samen ${duur(som(N, s => s.l))} muziek`;
+    $("#meta").textContent = `De meest gedraaide nummers op ${D.zenders.length} VRT-zenders, van ${datum(D.van)} tot en met ${datum(D.tot)}.`;
+    $("#kaarten").innerHTML = "";
+    return;
+  }
+  const s = song(nr), klaar = new Date(Date.now() + som(rest, x => x.l) * 1000);
+  $("#standL").textContent = nr === 1 ? "Je bent er: de nummer 1" : `Nog ${nf.format(nr - 1)} te gaan`;
+  $("#standR").textContent = nr === 1 ? "" : `Nog ${duur(som(rest, x => x.l))} muziek, nonstop klaar op ${klaar.toLocaleString("nl-BE", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}`;
+  $("#nr").textContent = nr; $("#titel").textContent = s.t; $("#artiest").textContent = s.a;
+  $("#meta").textContent = [s.j || "jaar onbekend", ...s.g, klok(s.l), `${s.n} keer gedraaid`, s.hart ? "♥ in je gelikete nummers" : ""].filter(Boolean).join(" · ");
+  $("#zoek").href = s.sp ? `spotify:track:${s.sp}` : `spotify:search:${encodeURIComponent(`${s.h} ${s.t}`)}`;
+  const net = []; for (let i = nr + 1; i <= Math.min(TOTAAL, nr + 5); i++) net.push(i);
+  $("#kaarten").innerHTML = tussenstand(nr) +
+    `<section class="kaart"><h2>Weetjes</h2><ul class="weetjes">${s.w.map(w => `<li>${esc(w)}</li>`).join("")}</ul></section>
+    <section class="kaart"><h2>Gedraaid per zender</h2>${balken(D.zenders.map((z, i) => [z, s.z[i]]))}</section>
+    <section class="kaart"><h2>Gedraaid per dag</h2>${kolommen(s.d.map((n, i) => [datum(dagPlus(D.van, i)), n]))}
+      <div class="assen uiteinden"><span>${datum(D.van)}</span><span>${datum(D.tot)}</span></div></section>
+    <section class="kaart"><h2>Net gehoord</h2>${net.length ? `<ol class="lijst">${net.map(rij).join("")}</ol>` : `<p class="meta">Dit is het eerste nummer.</p>`}</section>`;
+}
+
+/* ---------- Lijst ---------- */
+const kaal = s => String(s).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const rij = nr => { const s = song(nr); return `<li class="${nr === st.pos ? "actief" : ""}"><button data-nr="${nr}"><span class="p">${nr}</span><span><b>${esc(s.t)}</b><br><small>${esc(s.a)}${s.j ? ` · ${s.j}` : ""}</small></span><span class="n">${s.n} keer</span></button></li>`; };
+function tekenLijst() {
+  const alles = $("#alles").checked, q = kaal($("#q").value.trim()), uit = [];
+  for (let nr = TOTAAL; nr >= (alles ? 1 : st.laagst || TOTAAL + 1); nr--) {
+    const s = song(nr); if (!q || kaal(`${s.a} ${s.t} ${s.j}`).includes(q)) uit.push(nr);
+  }
+  if (!alles || st.laagst) uit.reverse();   // laatst gehoorde bovenaan
+  $("#aantal").textContent = `${nf.format(uit.length)} nummers`;
+  $("#rijen").innerHTML = uit.length ? uit.slice(0, toon).map(rij).join("") : `<li class="leeg">${st.laagst || alles ? "Niets gevonden." : "Hier komen de nummers die je al gehoord hebt."}</li>`;
+  $("#meer").hidden = uit.length <= toon;
+}
+
+/* ---------- Statistieken ---------- */
+function tekenStats() {
+  const L = bereik === "alles" ? N : gehoord();
+  if (!L.length) { $("#statsIn").innerHTML = `<p class="leeg">Begin met aftellen, dan groeien hier de statistieken mee.</p>`; return; }
+  const nr = new Map(L.map(s => [s, N.indexOf(s) + 1])), naam = s => `${esc(s.t)} van ${esc(s.a)} (plaats ${nr.get(s)})`;
+  const jaren = L.map(s => s.j).filter(Boolean).sort((a, b) => a - b);
+  const deca = []; if (jaren.length) for (let d = Math.floor(jaren[0] / 10) * 10; d <= 2020; d += 10) deca.push([`${d}`, L.filter(s => s.j >= d && s.j < d + 10).length]);
+  const uren = Array.from({ length: 24 }, (_, u) => [`${u} tot ${u + 1} uur`, som(L, s => s.u[u])]);
+  const beste = (f, lijst = L) => lijst.reduce((a, b) => f(b) > f(a) ? b : a, lijst[0]);
+  const metJaar = L.filter(s => s.j), keer = som(L, s => s.n);
+  const eentje = L.filter(s => s.z.filter(Boolean).length === 1).length, elke = L.filter(s => s.z.every(Boolean)).length;
+  const zen = D.zenders.map((z, i) => [z, som(L, s => s.z[i])]).sort((a, b) => b[1] - a[1]);
+  $("#statsIn").innerHTML = `
+    <div class="tegels">
+      <div class="tegel"><span>Nummers</span><b>${nf.format(L.length)}</b></div>
+      <div class="tegel"><span>Keer gedraaid</span><b>${nf.format(keer)}</b></div>
+      <div class="tegel"><span>Verschillende artiesten</span><b>${nf.format(new Set(L.map(s => s.h)).size)}</b></div>
+      <div class="tegel"><span>Middelste releasejaar</span><b>${jaren[jaren.length >> 1] || "?"}</b></div>
+      <div class="tegel"><span>In je gelikete nummers</span><b>${nf.format(L.filter(s => s.hart).length)}</b></div>
+      <div class="tegel"><span>Kerstnummers</span><b>${nf.format(L.filter(s => s.kerst).length)}</b></div>
+    </div>
+    <div class="stats">
+      <section class="kaart"><h2>Nummers per decennium</h2>${kolommen(deca, true)}<div class="assen">${deca.map(([d]) => `<span>${d.slice(2)}'s</span>`).join("")}</div>
+        ${L.length > metJaar.length ? `<p class="meta">Van ${L.length - metJaar.length} nummers is het jaar onbekend.</p>` : ""}</section>
+      <section class="kaart"><h2>Wanneer ze gedraaid werden <small>per uur van de dag</small></h2>${kolommen(uren)}<div class="assen uiteinden"><span>0 uur</span><span>6 uur</span><span>12 uur</span><span>18 uur</span><span>24 uur</span></div></section>
+      <section class="kaart"><h2>Artiesten met de meeste nummers</h2>${balken(tel(L, s => s.h).slice(0, 10))}</section>
+      <section class="kaart"><h2>Genres <small>volgens Deezer</small></h2>${balken(tel(L, s => s.g).slice(0, 10))}</section>
+      <section class="kaart"><h2>Keer gedraaid per zender</h2>${balken(zen)}</section>
+      <section class="kaart"><h2>Jaren met de meeste nummers</h2>${balken(tel(L, s => s.j && String(s.j)).slice(0, 8))}</section>
+      <section class="kaart breed"><h2>Records</h2><dl class="records">
+        ${metJaar.length ? `<div><dt>Oudste nummer</dt><dd>${naam(beste(s => -s.j, metJaar))}, uit ${jaren[0]}</dd></div>` : ""}
+        <div><dt>Langste nummer</dt><dd>${naam(beste(s => s.l))}, ${klok(beste(s => s.l).l)}</dd></div>
+        <div><dt>Kortste nummer</dt><dd>${naam(beste(s => -s.l))}, ${klok(beste(s => -s.l).l)}</dd></div>
+        <div><dt>Langste titel</dt><dd>${naam(beste(s => s.t.length))}</dd></div>
+        <div><dt>Drukste dag</dt><dd>${naam(beste(s => Math.max(...s.d)))}, ${Math.max(...L.map(s => Math.max(...s.d)))} keer op één dag</dd></div>
+        <div><dt>Op alle ${D.zenders.length} zenders</dt><dd>${nf.format(elke)} nummers</dd></div>
+        <div><dt>Op één zender</dt><dd>${nf.format(eentje)} nummers</dd></div>
+      </dl></section>
+    </div>`;
+}
+
+/* ===================== Spotify =====================
+   Gebruikt dezelfde Spotify-app en login als Gedraaid (index.html). De muziek speelt in Spotify zelf
+   (pc, gsm of luidspreker); deze pagina start de playlist op de juiste plaats en telt vanzelf mee. */
+const SP = { client: "spotify-client-id", auth: "spotify-auth", cache: "spotify-zoekcache" };
+const REDIRECT = location.origin + location.pathname.replace(/[^/]*$/, "");
+const SCOPES = "playlist-modify-private playlist-modify-public user-library-read user-read-playback-state user-modify-playback-state";
+let volgt = false, timer = null, stopZoek = false, opTrack = new Map(), opNaam = new Map();
+const plKey = () => `top2000-${JAAR}-playlist`;
+const spStatus = (t, fout = false) => { $("#spStatus").textContent = t; $("#spStatus").classList.toggle("fout", fout); };
+const wacht = ms => new Promise(r => setTimeout(r, ms));
+function willekeurig(n) {
+  const t = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~";
+  return Array.from(crypto.getRandomValues(new Uint8Array(n)), x => t[x % t.length]).join("");
+}
+async function inloggen() {
+  const verifier = willekeurig(64), state = willekeurig(16);
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  const challenge = btoa(String.fromCharCode(...hash)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  sessionStorage.setItem("sp-verifier", verifier); sessionStorage.setItem("sp-state", state); sessionStorage.setItem("sp-doel", "top2000");
+  location.href = "https://accounts.spotify.com/authorize?" + new URLSearchParams({
+    client_id: lsGet(SP.client), response_type: "code", redirect_uri: REDIRECT, code_challenge_method: "S256", code_challenge: challenge, scope: SCOPES, state });
+}
+async function token(params) {
+  const r = await fetch("https://accounts.spotify.com/api/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: lsGet(SP.client), ...params }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error_description || "login");
+  const oud = lsJson(SP.auth, {});
+  lsSet(SP.auth, JSON.stringify({ access: j.access_token, refresh: j.refresh_token || oud.refresh, exp: Date.now() + (j.expires_in - 60) * 1000, scope: j.scope || oud.scope || "" }));
+  return j.access_token;
+}
+async function toegang() {
+  const a = lsJson(SP.auth, null);
+  if (!a) throw new Error("login");
+  if (Date.now() < a.exp) return a.access;
+  if (!a.refresh) throw new Error("login");
+  try { return await token({ grant_type: "refresh_token", refresh_token: a.refresh }); }
+  catch (e) { if (e instanceof TypeError) throw e; lsSet(SP.auth, null); throw new Error("login"); }
+}
+const magAlles = () => { const s = (lsJson(SP.auth, {}).scope || "").split(" "); return SCOPES.split(" ").every(x => s.includes(x)); };
+async function api(method, pad, body) {
+  for (let i = 0; i < 6; i++) {
+    const r = await fetch("https://api.spotify.com/v1" + pad, { method,
+      headers: { Authorization: `Bearer ${await toegang()}`, ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    if (r.status === 429) { await wacht(Math.min(+(r.headers.get("Retry-After") || 0) || 3 * (i + 1), 60) * 1000); continue; }
+    if (r.status === 401) { const a = lsJson(SP.auth, {}); a.exp = 0; lsSet(SP.auth, JSON.stringify(a)); continue; }
+    if (r.status === 404) throw new Error("404");
+    if (!r.ok) throw new Error(r.status === 403 ? "verboden" : "spotify " + r.status);
+    return r.status === 204 ? null : r.json().catch(() => null);
+  }
+  throw new Error("druk");
+}
+const uitleg = e => ({ login: "Je bent niet meer ingelogd bij Spotify. Klik opnieuw op Afspelen op Spotify.", verboden: "Spotify weigert dit. Afspelen werkt alleen met Spotify Premium.",
+  "404": "Spotify vindt geen toestel. Open de Spotify-app op je pc of gsm, speel kort iets af en probeer opnieuw.", druk: "Spotify is te druk. Probeer het zo meteen opnieuw." }[e.message] || `Er ging iets mis bij Spotify (${e.message}).`);
+
+// Nummers herkennen die spelen: op Spotify-id, en anders op artiest en titel
+const kort = s => kaal(s).replace(/\s+-\s+.*$/, "").replace(/\s*[(\[][^)\]]*[)\]]/g, "").replace(/[^a-z0-9]/g, "");
+const eersteArt = a => kort(a.split(/\s+(?:&|x|feat\.?|ft\.?|en|and|with|\+)\s+|,\s*/i)[0]).replace(/^the/, "");
+function indexeer() {
+  opTrack = new Map(); opNaam = new Map();
+  const zet = (m, k, nr) => { if (k) m.has(k) ? m.get(k).push(nr) : m.set(k, [nr]); };
+  const pl = lsJson(plKey(), null);
+  N.forEach((s, i) => { zet(opTrack, s.sp, i + 1); zet(opNaam, eersteArt(s.a) + "|" + kort(s.t), i + 1); });
+  if (pl) for (const [nr, id] of Object.entries(pl.nrs)) if (!(opTrack.get(id) || []).includes(+nr)) zet(opTrack, id, +nr);
+}
+function herken(t) {
+  const c = opTrack.get(t.id) || opTrack.get(t.linked_from?.id) || (t.artists || []).map(a => opNaam.get(eersteArt(a.name) + "|" + kort(t.name))).find(Boolean);
+  if (!c) return 0;
+  return c.reduce((a, b) => Math.abs(b - st.pos) < Math.abs(a - st.pos) ? b : a);   // zelfde track op twee plaatsen: de dichtste
+}
+async function zoekTrack(s) {
+  if (s.sp) return s.sp;
+  for (const q of [`track:${s.t.replace(/\s*[(\[][^)\]]*[)\]]/g, "").replace(/"/g, "")} artist:${s.h}`, `${s.h} ${s.t}`]) {
+    const j = await api("GET", "/search?" + new URLSearchParams({ q, type: "track", limit: "5", market: "BE" }));
+    const t = (j?.tracks?.items || []).find(t => t.artists.some(a => { const x = eersteArt(a.name), y = eersteArt(s.a); return x && y && (x.includes(y) || y.includes(x)); }));
+    if (t) return t.id;   // alleen als de artiest klopt, liever geen nummer dan een cover
+  }
+  return "";
+}
+function dialoog(html) { $("#dlgIn").innerHTML = html; if (!$("#dlg").open) $("#dlg").showModal(); }
+const versie = () => `${D.tot}|${D.definitief}|${TOTAAL}`;
+function playlistVragen() {
+  const zoeken = N.filter(s => !s.sp).length;
+  dialoog(`<h2>Playlist maken in Spotify</h2>
+    <p>Eén keer nodig: een privé-playlist met alle nummers van ${TOTAAL} naar 1. Van ${nf.format(zoeken)} nummers moet het Spotify-nummer nog gezocht worden, dat duurt enkele minuten.</p>
+    ${D.definitief ? "" : `<p><b>De lijst is nog voorlopig.</b> Wacht liever tot ze op ${datum(D.klaar_op)} definitief is, anders moet je de playlist opnieuw maken.</p>`}
+    <div class="knoppen"><button class="knop spot" id="plMaak">Playlist maken</button><button class="knop" id="plNiet">Niet nu</button></div>`);
+  $("#plNiet").onclick = () => $("#dlg").close();
+  $("#plMaak").onclick = playlistMaken;
+}
+async function playlistMaken() {
+  stopZoek = false;
+  dialoog(`<h2>Playlist maken in Spotify</h2><p id="plStap">Bezig…</p><button class="knop" id="plStop">Stoppen</button>`);
+  $("#plStop").onclick = () => { stopZoek = true; };
+  try {
+    const cacheKey = `top2000-${JAAR}-gezocht`, cache = lsJson(cacheKey, {}), nrs = {}, volgorde = [], niet = [];
+    for (let nr = TOTAAL; nr >= 1; nr--) {
+      if (stopZoek) { lsSet(cacheKey, JSON.stringify(cache)); $("#dlg").close(); return; }
+      const s = song(nr), k = `${s.a}|${s.t}`;
+      if (!s.sp && !(k in cache)) {
+        $("#plStap").textContent = `Nummers zoeken op Spotify: nog ${nf.format(nr)} te bekijken…`;
+        cache[k] = await zoekTrack(s);
+        if (Object.keys(cache).length % 20 === 0) lsSet(cacheKey, JSON.stringify(cache));
+      }
+      const id = s.sp || cache[k];
+      if (id) { nrs[nr] = id; volgorde.push(`spotify:track:${id}`); } else niet.push(nr);
+    }
+    lsSet(cacheKey, JSON.stringify(cache));
+    const pl = await api("POST", "/me/playlists", { name: `Top 2000 van Gedraaid ${JAAR}`, public: false, description: `Van ${TOTAAL} naar 1. Gemaakt met Gedraaid.` });
+    for (let i = 0; i < volgorde.length; i += 100) {
+      $("#plStap").textContent = `Nummers toevoegen: ${Math.min(i + 100, volgorde.length)} van ${volgorde.length}…`;
+      await api("POST", `/playlists/${pl.id}/items`, { uris: volgorde.slice(i, i + 100) });
+    }
+    lsSet(plKey(), JSON.stringify({ id: pl.id, versie: versie(), nrs }));
+    indexeer();
+    dialoog(`<h2>De playlist staat klaar</h2><p>${nf.format(volgorde.length)} nummers, van ${TOTAAL} naar 1.</p>
+      ${niet.length ? `<details><summary>${niet.length} nummers niet gevonden op Spotify</summary><ul>${niet.map(nr => `<li>${nr}. ${esc(song(nr).a)}: ${esc(song(nr).t)}</li>`).join("")}</ul></details><br>` : ""}
+      <div class="knoppen"><button class="knop spot" id="plGo">Nu afspelen</button><button class="knop" id="plDicht">Sluiten</button></div>`);
+    $("#plDicht").onclick = () => $("#dlg").close();
+    $("#plGo").onclick = () => { $("#dlg").close(); speelVanaf(st.pos || TOTAAL); };
+  } catch (e) {
+    dialoog(`<h2>Dat lukte niet</h2><p>${esc(uitleg(e))} Wat al gezocht is, wordt onthouden.</p><button class="knop" id="plDicht">Sluiten</button>`);
+    $("#plDicht").onclick = () => $("#dlg").close();
+  }
+}
+async function speelVanaf(nr) {
+  const pl = lsJson(plKey(), null);
+  if (!pl || pl.versie !== versie()) return playlistVragen();
+  let n = nr; while (n > 1 && !pl.nrs[n]) n--;   // niet op Spotify: het eerstvolgende dat er wel is
+  if (!pl.nrs[n]) return spStatus("Dit nummer staat niet op Spotify.", true);
+  spStatus("Spotify starten…");
+  try {
+    const toestellen = (await api("GET", "/me/player/devices"))?.devices?.filter(d => !d.is_restricted) || [];
+    const t = toestellen.find(d => d.is_active) || toestellen[0];
+    if (!t) throw new Error("404");
+    // positie in de playlist: alle nummers met een hoger plaatscijfer die op Spotify staan
+    const position = Object.keys(pl.nrs).filter(x => +x > n).length;
+    await api("PUT", `/me/player/play?device_id=${encodeURIComponent(t.id)}`, { context_uri: `spotify:playlist:${pl.id}`, offset: { position }, position_ms: 0 });
+    api("PUT", `/me/player/shuffle?state=false&device_id=${encodeURIComponent(t.id)}`).catch(() => {});
+    ga(n); volg(true, t.name);
+  } catch (e) { spStatus(uitleg(e), true); }
+}
+let toestel = "", rust = 0;
+function volg(aan, naam) {
+  volgt = aan; clearTimeout(timer); if (naam) toestel = naam;
+  $("#speel").textContent = aan ? "Pauze" : "Afspelen op Spotify";
+  if (aan) { rust = Date.now() + 3000; spStatus(`Speelt op ${toestel || "Spotify"}. De pagina telt vanzelf mee.`); timer = setTimeout(kijk, 4000); }
+}
+async function kijk() {   // elke paar seconden kijken welk nummer speelt
+  if (!volgt) return;
+  try {
+    const j = await api("GET", "/me/player?market=BE");
+    if (!volgt) return;
+    if (j?.item && Date.now() > rust) {
+      const nr = herken(j.item);
+      if (nr && nr !== st.pos) ga(nr);
+      if (!j.is_playing) { volg(false); spStatus("Gepauzeerd in Spotify."); return; }
+      spStatus(nr ? `Speelt op ${j.device?.name || "Spotify"}. De pagina telt vanzelf mee.` : "Spotify speelt nu iets dat niet in de Top 2000 staat.");
+    }
+  } catch (e) { if (e.message === "login") { volg(false); spStatus(uitleg(e), true); return; } }
+  timer = setTimeout(kijk, 5000);
+}
+async function speelKnop() {
+  if (volgt) { volg(false); try { await api("PUT", "/me/player/pause"); spStatus("Gepauzeerd."); } catch (e) { spStatus(uitleg(e), true); } return; }
+  if (!lsGet(SP.client)) {
+    dialoog(`<h2>Eerst Spotify koppelen</h2><p>De Top 2000 gebruikt dezelfde koppeling als Gedraaid. Klik daar in deze browser één keer op de knop voor een Spotify-playlist en vul je Client ID in. Kom dan terug.</p>
+      <div class="knoppen"><a class="knop spot" href="./">Naar Gedraaid</a><button class="knop" id="plDicht">Sluiten</button></div>`);
+    $("#plDicht").onclick = () => $("#dlg").close(); return;
+  }
+  if (!magAlles()) return inloggen();
+  // Speelt dit nummer al (bv. gepauzeerd)? Dan gewoon verdergaan waar het gebleven was.
+  try {
+    const j = await api("GET", "/me/player?market=BE");
+    if (j?.item && st.pos && herken(j.item) === st.pos) {
+      if (!j.is_playing) await api("PUT", "/me/player/play");
+      return volg(true, j.device?.name);
+    }
+  } catch (e) { if (e.message === "login") return inloggen(); }
+  speelVanaf(st.pos || TOTAAL);
+}
+async function naLogin() {
+  const q = new URLSearchParams(location.search);
+  if (!q.has("code") && !q.has("error")) return;
+  history.replaceState(null, "", location.pathname);
+  if (q.get("error") || q.get("state") !== sessionStorage.getItem("sp-state")) return spStatus("Inloggen bij Spotify is niet gelukt.", true);
+  try {
+    await token({ grant_type: "authorization_code", code: q.get("code"), redirect_uri: REDIRECT, code_verifier: sessionStorage.getItem("sp-verifier") });
+    speelKnop();
+  } catch (e) { spStatus(`Inloggen bij Spotify is niet gelukt (${e.message}).`, true); }
+}
+
+/* ---------- Bediening ---------- */
+function naar(nr) { if (volgt) speelVanaf(nr); else ga(nr); }
+const volgende = () => { if (st.pos !== 1) naar(st.pos ? st.pos - 1 : TOTAAL); };
+const vorige = () => { if (st.pos && st.pos < TOTAAL) naar(st.pos + 1); };
+function kiesTab(t) {
+  tab = t; for (const x of ["tellen", "lijst", "stats"]) $("#" + x).hidden = x !== t;
+  document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-pressed", b.dataset.tab === t));
+  teken(); window.scrollTo(0, 0);
+}
+$("#volgende").onclick = volgende; $("#vorige").onclick = vorige; $("#speel").onclick = speelKnop;
+$("#spring").onsubmit = e => { e.preventDefault(); const n = parseInt($("#naar").value.replace(/\D/g, ""), 10); if (n >= 1 && n <= TOTAAL) { $("#naar").value = ""; $("#naar").blur(); naar(n); } };
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => kiesTab(b.dataset.tab));
+document.querySelectorAll("[data-bereik]").forEach(b => b.onclick = () => { bereik = b.dataset.bereik; document.querySelectorAll("[data-bereik]").forEach(x => x.setAttribute("aria-pressed", x === b)); tekenStats(); });
+$("#q").oninput = $("#alles").onchange = () => { toon = 200; tekenLijst(); };
+$("#meer").onclick = () => { toon += 300; tekenLijst(); };
+document.addEventListener("click", e => { const b = e.target.closest("[data-nr]"); if (b) { bekijk(+b.dataset.nr); } });
+function bekijk(nr) {   // een nummer uit de lijst nalezen zonder het aftellen te verplaatsen
+  const s = song(nr);
+  dialoog(`<h2>${nr}. ${esc(s.t)}</h2><p><b>${esc(s.a)}</b><br><span class="meta">${[s.j || "jaar onbekend", ...s.g, klok(s.l), `${s.n} keer gedraaid`].map(esc).join(" · ")}</span></p>
+    <ul class="weetjes">${s.w.map(w => `<li>${esc(w)}</li>`).join("")}</ul><br>
+    <div class="knoppen"><button class="knop hoofd" id="dGa">Aftellen vanaf hier</button><button class="knop" id="dDicht">Sluiten</button></div>`);
+  $("#dDicht").onclick = () => $("#dlg").close();
+  $("#dGa").onclick = () => { $("#dlg").close(); kiesTab("tellen"); naar(nr); };
+}
+document.addEventListener("keydown", e => {
+  if (tab !== "tellen" || $("#dlg").open || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  if (e.key === "ArrowRight") volgende(); else if (e.key === "ArrowLeft") vorige();
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden && volgt) { clearTimeout(timer); kijk(); } });
+
+fetch(`data/top2000-${JAAR}.json`, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+  D = d; N = d.nummers; TOTAAL = N.length;
+  const b = lsJson(STAND, null); if (b && b.pos >= 0 && b.pos <= TOTAAL) st = b;
+  $("#jaar").textContent = JAAR; $("#laden").hidden = true;
+  if (!D.definitief) { $("#voorlopig").hidden = false; $("#voorlopig").textContent = `Voorlopige lijst: ze verandert nog elke dag en wordt definitief op ${datum(D.klaar_op)}. Rondkijken kan al, maar plaatsen kunnen nog verschuiven.`; }
+  $("#foot").textContent = `Volgorde: vaakst gedraaid op ${D.zenders.join(", ")} van ${datum(D.van)} tot en met ${datum(D.tot)}. Bij een gelijke stand staat het oudste nummer hoger. Releasejaren van MusicBrainz, hitlijsten van hitnoteringen.be.`;
+  indexeer(); kiesTab("tellen"); naLogin();
+}).catch(() => { $("#laden").textContent = "De Top 2000 kon niet geladen worden. Herlaad de pagina om het opnieuw te proberen."; });
+</script>
+</body>
+</html>
