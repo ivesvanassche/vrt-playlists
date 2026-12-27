@@ -5,9 +5,9 @@ Volgorde: 1. meest gedraaid, 2. oudste releasejaar (onbekend jaar komt na de gek
           3. vroegste eerste keer gedraaid.
 
 De lijst wordt bij elke run opnieuw berekend tot en met de plays van TOT. Na middernacht wordt ze één
-keer definitief bewaard, zodra elke zender tot het laatste halfuur binnen is, en daarna nooit meer
-aangepast, zodat het aftellen niet verschuift. Ontbreekt er een zender (bv. een gesproken programma),
-dan wacht ze tot uiterlijk 4 uur 's ochtends.
+keer definitief bewaard, zodra de laatste playlists van het jaar binnen zijn: van elke zender is er al
+een nummer van na middernacht, of 31 december staat voor elke zender als volledig opgehaald in done.json.
+Daarna wordt ze nooit meer aangepast, zodat het aftellen niet verschuift.
 
 Gebruik:  python top2000.py            (bijwerken, of definitief maken als het zover is)
           python top2000.py --opnieuw  (ook een definitieve lijst opnieuw berekenen)
@@ -23,7 +23,7 @@ from pathlib import Path
 from genres import Genres
 from hitlijsten import sleutels
 from jaren import Jaren
-from vrt_playlists import (_GAST, GENRES, JAREN, TZ, ZENDERS, hoofdartiest, laad_plays, sleutel, tel,
+from vrt_playlists import (_GAST, DONE, GENRES, JAREN, TZ, ZENDERS, hoofdartiest, laad_plays, sleutel, tel,
                            vergelijkbaar, zonder_live)
 
 JAAR = 2026
@@ -217,8 +217,17 @@ def weetjes(s: dict, ctx: dict) -> list[str]:
     return [t for _, t in w[:MAX_WEETJES]]
 
 
+def jaar_binnen(plays: list[dict]) -> bool:
+    """Zijn de laatste playlists tot en met TOT van elke zender op de site binnen?"""
+    verder = {p["zender"] for p in plays if p["datum"] > TOT.isoformat()}
+    done = json.loads(DONE.read_text(encoding="utf-8")) if DONE.exists() else {}
+    return all(z in verder or TOT.isoformat() in done.get(z, []) for z, i in ZENDERS.items() if i["actief"] and i["op_site"])
+
+
 def maak() -> dict:
-    plays = [p for p in laad_plays() if ZENDERS.get(p["zender"], {}).get("op_site", True) and p["datum"] <= TOT.isoformat()]
+    plays = [p for p in laad_plays() if ZENDERS.get(p["zender"], {}).get("op_site", True)]
+    volledig = jaar_binnen(plays)
+    plays = [p for p in plays if p["datum"] <= TOT.isoformat()]
     plays.sort(key=lambda p: p["start"])
     for p in plays:
         p["t"] = moment(p["start"])
@@ -295,11 +304,8 @@ def maak() -> dict:
         if KERST.search(s["t"]):
             rij["kerst"] = 1
         uit.append(rij)
-    laatste_per_zender = {p["zender"]: p["t"] for p in plays}
-    grens = datetime.datetime(TOT.year, TOT.month, TOT.day, 23, 30, tzinfo=TZ)
-    volledig_binnen = all(t >= grens for t in laatste_per_zender.values())
-    return {"volledig": volledig_binnen, "jaar": JAAR, "gemaakt": datetime.datetime.now(TZ).isoformat(timespec="minutes"), "definitief": False,
-            "van": van.isoformat(), "tot": laatste.isoformat(), "klaar_op": (TOT + datetime.timedelta(days=1)).isoformat(),
+    return {"jaar": JAAR, "gemaakt": datetime.datetime.now(TZ).isoformat(timespec="minutes"), "definitief": volledig,
+            "van": van.isoformat(), "tot": laatste.isoformat(),
             "keer": len(plays), "verschillend": len(per), "zenders": zenders, "nummers": uit}
 
 
@@ -311,11 +317,6 @@ def main() -> None:
         print(f"Top {AANTAL} van {JAAR} is definitief en blijft zoals ze is.")
         return
     d = maak()
-    # Pas definitief als de laatste dag voorbij is én die dag ook echt opgehaald is
-    nu = datetime.datetime.now(TZ)
-    uiterlijk = datetime.datetime.combine(TOT + datetime.timedelta(days=1), datetime.time(4), tzinfo=TZ)
-    d["definitief"] = nu.date() > TOT and d["tot"] == TOT.isoformat() and (d.pop("volledig") or nu >= uiterlijk)
-    d.pop("volledig", None)
     UIT.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"Top {AANTAL} van {JAAR}: {len(d['nummers'])} nummers, plays van {d['van']} t/m {d['tot']}, "
           f"{'definitief' if d['definitief'] else 'voorlopig'}.")

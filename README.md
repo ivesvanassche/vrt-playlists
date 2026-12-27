@@ -87,8 +87,8 @@ De filter "Nieuw in de laatste 24 uur" toont enkel nummers die dit jaar uitgebra
 meest gedraaid eerst, bij een gelijke stand het oudste releasejaar, daarna de vroegste eerste keer gedraaid.
 Nummers met een onbekend jaar komen na de gekende jaren. Kerstnummers tellen mee (`KERST_MEETELLEN`).
 
-- De lijst is voorlopig tot het laatste nummer van 31 december gedraaid is. Kort na middernacht haalt de workflow
-  die nummers op en wordt de lijst definitief; daarna verandert ze niet meer (tenzij met `python top2000.py --opnieuw`).
+- De lijst is voorlopig tot de laatste playlists van 31 december van elke zender binnen zijn (ten vroegste kort na
+  middernacht). Dan wordt ze definitief en verandert ze niet meer (tenzij met `python top2000.py --opnieuw`).
 - `data/top2000-zelfde.json`: nummers en artiesten die de zenders op twee manieren schrijven ("Gorky" en "Gorki").
 - `data/top2000-jaren.json`: verbeterde releasejaren, gaan voor op MusicBrainz (dat soms het jaar van een heruitgave geeft).
 - Afspelen gebeurt in Spotify zelf (Premium), met dezelfde Client ID als de playlistknop. De pagina maakt één keer een
