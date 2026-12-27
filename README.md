@@ -41,6 +41,7 @@ De Spotify-knop opent de Spotify-app; in het detailvenster staat ook een link na
 ## Workflow (tab Actions)
 
 - **VRT radio playlists**: draait vanzelf elke ochtend, of handmatig via Run workflow.
+  Eerst komen de nieuwe nummers op de site, daarna worden genres en releasejaren opgezocht en volgt een tweede update.
 
 ## Spotify-playlist van je selectie
 

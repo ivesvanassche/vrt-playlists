@@ -10,6 +10,8 @@ permissions:
 
 concurrency: vrt-playlists
 
+# Eerst de nieuwe nummers op de site zetten, daarna pas genres en releasejaren opzoeken:
+# MusicBrainz is soms erg traag en mag de nieuwe nummers niet ophouden.
 jobs:
   playlists:
     runs-on: ubuntu-latest
@@ -19,8 +21,9 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install requests
-      - run: python -u vrt_playlists.py
-      - name: Commit resultaten
+      - name: Nieuwe nummers ophalen
+        run: python -u vrt_playlists.py --alleen-ophalen
+      - name: Nieuwe nummers op de site zetten
         if: always()
         run: |
           git config user.name "github-actions[bot]"
@@ -28,5 +31,17 @@ jobs:
           git add data/
           git diff --cached --quiet && exit 0
           git commit -m "VRT playlists $(date +%F)"
+          git pull --rebase
+          git push
+      - name: Genres opzoeken
+        run: python -u vrt_playlists.py --genres
+      - name: Releasejaren opzoeken
+        run: python -u vrt_playlists.py --jaren
+      - name: Genres en releasejaren op de site zetten
+        if: always()
+        run: |
+          git add data/
+          git diff --cached --quiet && exit 0
+          git commit -m "Genres en releasejaren $(date +%F)"
           git pull --rebase
           git push

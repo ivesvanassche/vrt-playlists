@@ -14,6 +14,7 @@ dubbel bewaard; dagen die volledig binnen zijn, worden overgeslagen.
 
 Gebruik:  python vrt_playlists.py               (alle actieve zenders)
           python vrt_playlists.py --dagen 3     (alleen de laatste 3 dagen)
+          python vrt_playlists.py --alleen-ophalen   (geen genres en releasejaren opzoeken)
 """
 import argparse
 import base64
@@ -371,8 +372,11 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dagen", type=int, default=DAGEN_TERUG, help="hoeveel dagen terug (VRT toont er 7)")
     ap.add_argument("--alleen-verwerken", action="store_true", help="niets ophalen, enkel songs.csv en site.json maken")
-    ap.add_argument("--genres", type=int, metavar="N", help="alleen genres opzoeken (N titels, 0 = alles) en verwerken")
-    ap.add_argument("--jaren", type=int, metavar="N", help="alleen releasejaren opzoeken (N nummers, 0 = alles) en verwerken")
+    ap.add_argument("--alleen-ophalen", action="store_true", help="playlists ophalen en verwerken, zonder genres en releasejaren op te zoeken")
+    ap.add_argument("--genres", type=int, nargs="?", const=GENRES_PER_RUN, metavar="N",
+                    help=f"alleen genres opzoeken (N titels, 0 = alles, standaard {GENRES_PER_RUN}) en verwerken")
+    ap.add_argument("--jaren", type=int, nargs="?", const=JAREN_PER_RUN, metavar="N",
+                    help=f"alleen releasejaren opzoeken (N nummers, 0 = alles, standaard {JAREN_PER_RUN}) en verwerken")
     args = ap.parse_args()
     if args.alleen_verwerken:
         verwerk(laad_plays())
@@ -443,8 +447,9 @@ def main() -> int:
     DATA.mkdir(parents=True, exist_ok=True)
     bewaar_plays(plays)
     DONE.write_text(json.dumps(done, indent=1), encoding="utf-8")
-    vul_genres(plays)
-    vul_jaren(plays)
+    if not args.alleen_ophalen:
+        vul_genres(plays)
+        vul_jaren(plays)
     verwerk(plays)
     print(f"\nKlaar: {nieuw_totaal} nieuwe nummers, {len(plays)} in totaal.")
     if fouten and not gelukt:
