@@ -226,7 +226,7 @@ def jaar_binnen(plays: list[dict]) -> bool:
 
 def maak() -> dict:
     plays = [p for p in laad_plays() if ZENDERS.get(p["zender"], {}).get("op_site", True)]
-    volledig = jaar_binnen(plays)
+    binnen = jaar_binnen(plays)
     plays = [p for p in plays if p["datum"] <= TOT.isoformat()]
     plays.sort(key=lambda p: p["start"])
     for p in plays:
@@ -304,7 +304,7 @@ def maak() -> dict:
         if KERST.search(s["t"]):
             rij["kerst"] = 1
         uit.append(rij)
-    return {"jaar": JAAR, "gemaakt": datetime.datetime.now(TZ).isoformat(timespec="minutes"), "definitief": volledig,
+    return {"jaar": JAAR, "gemaakt": datetime.datetime.now(TZ).isoformat(timespec="minutes"), "definitief": binnen,
             "van": van.isoformat(), "tot": laatste.isoformat(),
             "keer": len(plays), "verschillend": len(per), "zenders": zenders, "nummers": uit}
 
