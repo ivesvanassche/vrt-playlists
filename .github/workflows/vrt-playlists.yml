@@ -28,6 +28,9 @@ jobs:
         run: python -u vrt_playlists.py --alleen-ophalen
       - name: Top 2000 berekenen
         run: python -u top2000.py
+      - name: Duels van de dag maken
+        if: always()
+        run: python -u duel.py
       - name: Nieuwe nummers op de site zetten
         if: always()
         run: |
@@ -47,6 +50,9 @@ jobs:
         run: python -u vrt_playlists.py --jaren
       - name: Top 2000 bijwerken met de nieuwe jaren
         run: python -u top2000.py
+      - name: Duels bijwerken met de nieuwe jaren
+        if: always()
+        run: python -u duel.py
       - name: Genres en releasejaren op de site zetten
         if: always()
         run: |

@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dagelijks duel van Gedraaid</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Zelfde kleuren en letters als index.html (Gedraaid) */
+:root {
+  --bg: #e8ebf1; --surface: #f6f7fa; --ink: #1b1d2e; --muted: #5a5f77; --line: #d2d6e1;
+  --onair: #d7263d; --onair-soft: #f6d8dc; --meter: #2f3a66; --ok: #1a8f4c;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12141f; --surface: #1a1d2c; --ink: #e8e9f1; --muted: #9da2bd; --line: #2c3046;
+    --onair: #ff5a6e; --onair-soft: #3b1d25; --meter: #8f9ee0; --ok: #1a8f4c;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 "Instrument Sans", system-ui, sans-serif; }
+.wrap { max-width: 62rem; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+:focus-visible { outline: 3px solid var(--onair); outline-offset: 2px; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.big { font-family: "Big Shoulders Display", system-ui, sans-serif; }
+
+header { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.2rem; }
+header h1 { margin: 0; font: 800 2.4rem/1 "Big Shoulders Display", sans-serif; }
+header a { color: var(--muted); font-size: .9rem; }
+.seg { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.seg button { font-weight: 600; font-size: .92rem; line-height: 1; color: var(--muted); background: none; border: 0; border-radius: 999px; padding: .55rem .95rem; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+header .seg { margin-left: auto; }
+.melding { margin: 1rem 0 0; padding: .6rem .9rem; border-radius: 10px; background: var(--onair-soft); font-size: .92rem; }
+
+.knop { font-weight: 600; font-size: .95rem; line-height: 1; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: .8rem 1.2rem; text-decoration: none; color: var(--ink); display: inline-block; }
+.knop:hover { border-color: var(--muted); }
+.knop.stil { background: none; }
+.knoppen { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; justify-content: center; margin-top: 1.2rem; }
+.meta { margin: .3rem 0 0; color: var(--muted); }
+/* Duel */
+.stippen { display: flex; gap: 6px; margin: 1.5rem 0 0; }
+.stippen i { flex: 1; height: 6px; border-radius: 3px; background: var(--line); }
+.stippen i.klaar { background: var(--onair); }
+.stippen i.nu { background: var(--ink); }
+.soort { margin: 1rem 0 0; font-weight: 800; font-size: clamp(1.9rem, 5vw, 2.8rem); line-height: 1; }
+.ring { display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem; align-items: stretch; margin-top: 1.1rem; }
+.vs { align-self: center; font-weight: 800; font-size: 2.2rem; line-height: 1; color: var(--onair); }
+.hoek { background: var(--surface); border: 2px solid var(--line); border-radius: 16px; padding: 1.3rem; display: flex; flex-direction: column; min-width: 0; }
+.hoek h2 { margin: 0; font-weight: 800; font-size: clamp(1.7rem, 4vw, 2.5rem); line-height: 1; overflow-wrap: anywhere; }
+.hoek .artiest { margin: .4rem 0 0; font-weight: 600; font-size: 1.1rem; overflow-wrap: anywhere; }
+.hoek .weetjes { margin: 1rem 0 1.2rem; }
+.hoek .doe { display: flex; gap: .6rem; margin-top: auto; flex-wrap: wrap; }
+.kies { flex: 1 1 9rem; border: 0; border-radius: 999px; padding: .95rem 1.2rem; font-weight: 700; line-height: 1; background: var(--ink); color: var(--bg); }
+.kies:hover { background: var(--onair); color: #fff; }
+.luister { text-align: center; }
+.weetjes { margin: 0; padding: 0; list-style: none; display: grid; gap: .5rem; font-size: .95rem; }
+.weetjes li { padding-left: 1.1rem; position: relative; }
+.weetjes li::before { content: ""; position: absolute; left: 0; top: .5em; width: .45rem; height: .45rem; border-radius: 50%; background: var(--onair); }
+.uitslag { min-height: 1.5rem; margin: 1rem 0 0; text-align: center; color: var(--muted); }
+/* Kaarten en lijsten */
+.kaarten { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; }
+.kolom2 { columns: 2; column-gap: 1rem; margin-top: 1rem; }
+.kolom2 .kaart { break-inside: avoid; margin-bottom: 1rem; }
+.kaart { background: var(--surface); border-radius: 14px; padding: 1.1rem 1.25rem; min-width: 0; }
+.kaart h2 { margin: 0 0 .7rem; font-size: 1rem; font-weight: 700; }
+.kaart h2 small { font-weight: 400; color: var(--muted); }
+/* Grafieken: één reeks, dus één kleur en geen legende */
+.rijen { display: grid; grid-template-columns: minmax(5.5rem, auto) 1fr 3.2rem; gap: .4rem .7rem; align-items: center; font-size: .9rem; }
+.rijen .lab { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 13rem; }
+.rijen .spoor { height: 12px; }
+.rijen .spoor i { display: block; height: 100%; background: var(--meter); border-radius: 0 4px 4px 0; min-width: 2px; }
+.rijen .w { font-variant-numeric: tabular-nums; text-align: right; }
+.rijen .nul { color: var(--muted); }
+.kolommen { display: flex; align-items: flex-end; gap: 2px; height: 7rem; border-bottom: 1px solid var(--line); }
+.kolommen span { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; font-size: .78rem; }
+.kolommen i { width: 100%; max-width: 24px; background: var(--meter); border-radius: 4px 4px 0 0; }
+.kolommen span:hover i { background: var(--onair); }
+.assen { display: flex; gap: 2px; color: var(--muted); font-size: .78rem; margin-top: .25rem; }
+.assen span { flex: 1; min-width: 0; text-align: center; white-space: nowrap; }
+.assen.uiteinden { justify-content: space-between; }
+.assen.uiteinden span { flex: none; }
+
+.tegels { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.8rem, 1fr)); gap: 1rem; margin-top: 1rem; }
+.tegel { background: var(--surface); border-radius: 14px; padding: .9rem 1.1rem; }
+.tegel span { color: var(--muted); font-size: .88rem; }
+.tegel b { display: block; font-size: 1.7rem; font-weight: 600; line-height: 1.2; }
+.rijtjes { list-style: none; margin: 0; padding: 0; }
+.rijtjes li { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; align-items: center; border-bottom: 1px solid var(--line); padding: .6rem 0; }
+.rijtjes li:last-child { border-bottom: 0; }
+.rijtjes.rang li { grid-template-columns: 3rem 1fr auto; }
+.rijtjes div { min-width: 0; overflow-wrap: anywhere; }
+.rijtjes small { color: var(--muted); font-size: .85rem; }
+.rijtjes .p { font: 700 1.6rem/1 "Big Shoulders Display", sans-serif; text-align: right; color: var(--muted); }
+.rijtjes li:first-child .p { color: var(--onair); }
+.rijtjes .n { color: var(--muted); font-size: .88rem; white-space: nowrap; text-align: right; }
+.rijtjes a { color: inherit; }
+.verloor { color: var(--muted); }
+.leeg { color: var(--muted); padding: 2rem 0; }
+footer { margin-top: 2rem; color: var(--muted); font-size: .85rem; }
+@media (max-width: 44rem) {
+  header .seg { margin-left: 0; width: 100%; }
+  .seg button { flex: 1; padding: .6rem .3rem; }
+  .ring { grid-template-columns: 1fr; gap: .5rem; }
+  .vs { justify-self: center; font-size: 1.6rem; }
+  .hoek { padding: 1rem; }
+  .hoek .weetjes { margin: .7rem 0 .9rem; }
+  .hoek .weetjes li:nth-child(3) { display: none; }
+  .kaarten { grid-template-columns: 1fr; }
+  .kolom2 { columns: 1; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Dagelijks duel</h1>
+    <a href="./">Naar Gedraaid</a>
+    <div class="seg" role="group" aria-label="Weergave">
+      <button data-tab="duel" aria-pressed="true">Duel</button>
+      <button data-tab="gisteren" aria-pressed="false">Nieuws</button>
+      <button data-tab="rang" aria-pressed="false">Ranglijst</button>
+      <button data-tab="smaak" aria-pressed="false">Smaak</button>
+    </div>
+  </header>
+  <p class="melding" id="melding" role="status" hidden></p>
+  <main id="in"><p class="leeg">Duels laden…</p></main>
+  <footer id="foot"></footer>
+</div>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const nf = new Intl.NumberFormat("nl-BE");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const AANTAL = 8, RUST = 30;      // duels per dag; zoveel dagen komt een nummer niet terug (behalve in de titelmatch)
+const BEWAAR = "gedraaid-duels";
+
+/* ---------- Wat bewaard wordt ----------
+   st.dagen: { "2026-12-29": { d: [[soort, sleutelA, sleutelB, uitslag, juist], ...], t } }
+     uitslag: 1 = A won, 2 = B won, 0 = overgeslagen, null = nog niet gekozen; juist: 1/0 = had de site je keuze voorspeld
+   st.s: { sleutel: [artiest, titel, jaar, genres, zender, spotify] } voor alle nummers die ooit meededen
+   Ranglijst en smaak worden daar telkens uit herrekend. */
+let D, st = leesSt(lsGet(BEWAAR)) || { dagen: {}, s: {} };
+let byK = new Map(), tab = "duel", laatste = "";
+function leesSt(tekst) {
+  try { const x = JSON.parse(tekst); return x && x.dagen && x.s ? { dagen: x.dagen, s: x.s } : null; } catch { return null; }
+}
+const bewaar = () => lsSet(BEWAAR, JSON.stringify(st));
+const song = k => {
+  const s = byK.get(k); if (s) return s;
+  const o = st.s[k]; return o ? { k, a: o[0], t: o[1], j: o[2], g: o[3], z: o[4], sp: o[5], w: [] } : null;
+};
+const stemmen = d => d.d.filter(x => x[3] != null).length;
+
+/* ---------- Smaak en ranglijst ---------- */
+const kenmerken = s => [...s.g.map(g => "g:" + g), "z:" + s.z, "a:" + s.k.split("\t")[0], ...(s.j ? ["d:" + Math.floor(s.j / 10) * 10] : [])];
+const GEWICHT = { a: 1, d: .8, g: .8, z: .5 };
+const kans = x => 1 / (1 + Math.exp(-x));
+let M;   // { w: gewicht per kenmerk, e: punten per nummer, r: [gewonnen, verloren] per nummer, n, juist, voorspeld, f }
+const waarde = s => kenmerken(s).reduce((t, f) => t + (M.w[f] || 0), 0);
+function leer() {
+  M = { w: { ...D.vooraf }, e: {}, r: {}, n: 0, juist: 0, voorspeld: 0, f: {} };
+  for (const dag of Object.keys(st.dagen).sort()) for (const [, ka, kb, u, juist] of st.dagen[dag].d) {
+    const a = song(ka), b = song(kb);
+    if (!u || !a || !b) continue;
+    const [win, verlies] = u === 1 ? [a, b] : [b, a];
+    // smaak: hoe verrassender de keuze, hoe meer ze bijstelt
+    const stap = .35 * (1 - kans(waarde(win) - waarde(verlies))), fw = kenmerken(win), fv = kenmerken(verlies);
+    for (const f of fw) if (!fv.includes(f)) M.w[f] = (M.w[f] || 0) + stap * GEWICHT[f[0]];
+    for (const f of fv) if (!fw.includes(f)) M.w[f] = (M.w[f] || 0) - stap * GEWICHT[f[0]];
+    for (const f of new Set([...fw, ...fv])) if (f[0] !== "a") {
+      const r = M.f[f] ||= [0, 0]; if (fw.includes(f) !== fv.includes(f)) r[fw.includes(f) ? 0 : 1]++;
+    }
+    // ranglijst: Elo, zoals bij schaken
+    const ew = M.e[win.k] ?? 1000, ev = M.e[verlies.k] ?? 1000, winst = 48 * (1 - 1 / (1 + 10 ** ((ev - ew) / 400)));
+    M.e[win.k] = ew + winst; M.e[verlies.k] = ev - winst;
+    (M.r[win.k] ||= [0, 0])[0]++; (M.r[verlies.k] ||= [0, 0])[1]++;
+    M.n++;
+    if (juist != null) { M.voorspeld++; M.juist += juist; }
+  }
+}
+const ranglijst = () => Object.keys(M.e).map(k => ({ s: song(k), e: M.e[k], r: M.r[k] })).sort((x, y) => y.e - x.e || y.r[0] - x.r[0] || (x.s.k < y.s.k ? -1 : 1));
+
+/* ---------- De duels van de dag kiezen ---------- */
+function loterij(zaad) {   // vaste loting per dag, zodat herladen dezelfde duels geeft
+  let h = 2166136261; for (const c of zaad) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return () => { h = h + 0x6D2B79F5 | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+const kaal = s => String(s).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s*[(\[][^)\]]*[)\]]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+const art = s => s.k.split("\t")[0];
+function maakDuels() {
+  const R = loterij(D.dag), gebruikt = new Set(), artiesten = new Set(), uit = [];
+  const grens = new Date(Date.parse(D.dag) - RUST * 864e5).toISOString().slice(0, 10);
+  for (const [dag, d] of Object.entries(st.dagen)) if (dag > grens) for (const x of d.d) if (x[3] != null) { gebruikt.add(x[1]); gebruikt.add(x[2]); }
+  const kerstmis = D.dag.slice(5) >= "12-01" && D.dag.slice(5) <= "12-25";
+  const vrij = () => D.nummers.filter(s => !gebruikt.has(s.k) && !artiesten.has(art(s)) && (kerstmis || !s.kerst));
+  // loten met voorkeur voor je smaak, maar niet uitsluitend
+  const loot = lijst => {
+    if (!lijst.length) return null;
+    const g = lijst.map(s => Math.exp(.8 * Math.max(-2, Math.min(2, waarde(s)))) * (s.w.length > 2 ? 1.3 : 1));
+    let x = R() * g.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < lijst.length; i++) if ((x -= g[i]) <= 0) return lijst[i];
+    return lijst[lijst.length - 1];
+  };
+  // tegenstander die ongeveer even goed bij je past: dan is kiezen het moeilijkst
+  const tegen = (a, lijst) => {
+    const k = lijst.filter(s => art(s) !== art(a) && s.k !== a.k).sort((x, y) => Math.abs(waarde(x) - waarde(a)) - Math.abs(waarde(y) - waarde(a)));
+    return k.length ? k[Math.floor(R() * Math.min(12, k.length))] : null;
+  };
+  const zet = (soort, a, b) => {
+    if (!a || !b || uit.length >= AANTAL) return false;
+    if (R() < .5) [a, b] = [b, a];
+    for (const s of [a, b]) { gebruikt.add(s.k); artiesten.add(art(s)); }
+    uit.push([soort, a.k, b.k, null]); return true;
+  };
+  const groepen = (lijst, f) => { const m = new Map(); for (const s of lijst) { const k = f(s); if (k) (m.get(k) || m.set(k, []).get(k)).push(s); } return [...m.values()]; };
+  const uitGroep = (g, soort, anders) => {   // een groep loten en er twee nummers uit halen
+    if (!g.length) return;
+    const x = g[Math.floor(R() * g.length)], a = loot(x), rest = x.filter(s => s.k !== a.k && (!anders || art(s) !== art(a)));
+    zet(soort, a, loot(rest));
+  };
+  const paar = (soort, f) => { const l = vrij().filter(f), a = loot(l); if (a) zet(soort, a, tegen(a, l)); };
+
+  uitGroep(groepen(vrij(), s => kaal(s.t)).filter(x => new Set(x.map(art)).size > 1), "naam", true);
+  paar("terug", s => s.stil);
+  uitGroep(groepen(vrij(), art).filter(x => new Set(x.map(s => kaal(s.t))).size > 1 && x.some(s => s.top || s.hart)), "artiest", false);
+  paar("een", s => s.top === 1);
+  uitGroep(groepen(vrij().filter(s => s.j && s.j < +D.dag.slice(0, 4)), s => s.j).filter(x => new Set(x.map(art)).size > 3), "jaar", true);
+  { const l = vrij(), nieuw = loot(l.filter(s => s.j === +D.dag.slice(0, 4)));
+    if (nieuw) { const oud = l.filter(s => s.j && s.j <= 1995), g = oud.filter(s => s.g.some(x => nieuw.g.includes(x))); zet("oudnieuw", nieuw, tegen(nieuw, g.length ? g : oud)); } }
+  paar("eerst", s => s.eerst);
+  // Titelmatch: je huidige nummer 1 tegen de uitdager die het best bij je past
+  const top = ranglijst()[0], laat = uit.length >= AANTAL ? uit.pop() : null;
+  const uitdager = l => l.sort((x, y) => waarde(y) - waarde(x)).slice(0, 15);
+  if (top && top.r[0]) zet("titel", top.s, loot(uitdager(vrij().filter(s => art(s) !== art(top.s)))));
+  else paar("hart", s => s.hart);
+  if (laat && uit.length < AANTAL) uit.push(laat);
+  for (let i = 0; uit.length < AANTAL && i < 20; i++) paar("smaak", s => s.j);
+  return uit;
+}
+const jaarVan = d => song(d[1]).j;
+const SOORT = {
+  naam: () => ["Naamgenoten", "Zelfde titel, andere artiest. Welke wint?"],
+  terug: () => ["Terug van weggeweest", "Allebei lang stil geweest en nu weer op de radio."],
+  artiest: d => [`${esc(song(d[1]).a)} tegen zichzelf`, "Twee nummers van dezelfde artiest."],
+  een: () => ["Nummer 1 tegen nummer 1", "Allebei stonden ze ooit bovenaan in de Radio 2 Top 30."],
+  jaar: d => [`Het beste van ${jaarVan(d)}`, "Twee nummers uit hetzelfde jaar."],
+  oudnieuw: () => ["Oud tegen nieuw", "Een nummer van dit jaar tegen een klassieker."],
+  eerst: () => ["De nieuwkomers", "Allebei voor het eerst te horen sinds Gedraaid telt."],
+  titel: () => ["Titelmatch", "Je huidige nummer 1 tegen een uitdager die bij je smaak past."],
+  hart: () => ["Hart tegen hart", "Allebei staan ze in je gelikete nummers. De winnaar gaat voorop in je ranglijst."],
+  smaak: () => ["Moeilijke keuze", "Twee nummers die volgens je smaak even sterk zijn."],
+};
+
+/* ---------- Duel ---------- */
+let vandaag = null;   // duels van deze editie; komt pas in st bij je eerste keuze
+function editie() {
+  if (st.dagen[D.dag]) return st.dagen[D.dag];
+  return vandaag ||= { d: maakDuels(), t: 0 };
+}
+function kies(i, u) {
+  const ed = editie(), d = ed.d[i], a = song(d[1]), b = song(d[2]);
+  if (d[3] != null) return;
+  if (!st.dagen[D.dag]) {
+    st.dagen[D.dag] = ed;
+    for (const x of ed.d) for (const k of [x[1], x[2]]) { const s = song(k); st.s[k] = [s.a, s.t, s.j, s.g, s.z, s.sp || ""]; }
+  }
+  const v = waarde(a) - waarde(b);
+  d[3] = u;
+  if (u) {
+    d[4] = Math.abs(v) < .02 ? null : +((v > 0) === (u === 1));
+    const win = u === 1 ? a : b, pct = Math.round(kans(Math.abs(v)) * 100);
+    laatste = d[4] == null ? `${esc(win.t)} wint. Hier durfde ik niets te voorspellen.`
+      : d[4] ? `${esc(win.t)} wint. Dat had ik voorspeld (${pct}% zeker).` : `${esc(win.t)} wint. Verrassing, ik gokte op ${esc((u === 1 ? b : a).t)} (${pct}% zeker).`;
+  } else laatste = "Overgeslagen.";
+  ed.t = Date.now();
+  bewaar(); leer(); teken(); planSync(stemmen(ed) === ed.d.length ? 500 : 20000);
+  scrollTo({ top: 0 });
+}
+function ongedaan() {
+  const ed = editie(), i = ed.d.findLastIndex(x => x[3] != null);
+  if (i < 0) return;
+  ed.d[i] = [...ed.d[i].slice(0, 3), null]; ed.t = Date.now(); laatste = "";
+  bewaar(); leer(); teken(); planSync(20000);
+}
+const spotify = s => s.sp ? `spotify:track:${s.sp}` : `spotify:search:${encodeURIComponent(`${s.a} ${s.t}`)}`;
+const meta = s => [s.j || "jaar onbekend", ...s.g, s.hart ? "♥ geliket" : ""].filter(Boolean).map(esc).join(" · ");
+const hoek = (s, u) => `<section class="hoek"><h2 class="big">${esc(s.t)}</h2><p class="artiest">${esc(s.a)}</p><p class="meta">${meta(s)}</p>
+  <ul class="weetjes">${s.w.map(w => `<li>${esc(w)}</li>`).join("")}</ul>
+  <div class="doe"><button class="kies" data-kies="${u}" aria-label="Kies ${esc(s.t)} van ${esc(s.a)}">Deze wint</button><a class="knop luister" href="${esc(spotify(s))}" aria-label="Beluister ${esc(s.t)} in Spotify">Beluister</a></div></section>`;
+function tekenDuel() {
+  const ed = editie(), i = ed.d.findIndex(x => x[3] == null), n = ed.d.length;
+  if (!n) { $("#in").innerHTML = `<p class="leeg">Er zijn vandaag te weinig nummers voor een duel.</p>`; return; }
+  const stippen = `<div class="stippen" role="img" aria-label="${stemmen(ed)} van ${n} duels gekozen">${ed.d.map((x, j) => `<i class="${x[3] != null ? "klaar" : j === i ? "nu" : ""}"></i>`).join("")}</div>`;
+  if (i < 0) { $("#in").innerHTML = stippen + klaar(ed); return; }
+  const d = ed.d[i], [kop, uitleg] = SOORT[d[0]](d);
+  $("#in").innerHTML = `${stippen}<h2 class="soort big">${kop}</h2><p class="meta">Duel ${i + 1} van ${n}. ${uitleg}</p>
+    <div class="ring">${hoek(song(d[1]), 1)}<div class="vs big" aria-hidden="true">VS</div>${hoek(song(d[2]), 2)}</div>
+    <p class="uitslag" role="status">${laatste}</p>
+    <div class="knoppen"><button class="knop stil" data-kies="0">Sla over</button>${i ? `<button class="knop stil" data-terug>Vorige keuze ongedaan maken</button>` : ""}</div>`;
+  document.querySelectorAll("[data-kies]").forEach(b => b.onclick = () => kies(i, +b.dataset.kies));
+}
+/* ---------- Voorstellen na de duels ---------- */
+function naamKenmerk(f) {
+  const x = f.slice(2);
+  return f[0] === "d" ? `de jaren ${+x < 2000 ? x.slice(2) : x}` : f[0] === "g" ? x : f[0] === "z" ? `wat ${D.zenders[x]} draait` : "";
+}
+function voorstellen() {
+  const gezien = new Set(Object.keys(M.e)), R = loterij(D.dag + "voorstel"), kerstmis = D.dag.slice(5) <= "12-25" && D.dag.slice(5) >= "12-01";
+  const top = D.nummers.filter(s => !s.hart && !gezien.has(s.k) && (kerstmis || !s.kerst)).map(s => ({ s, v: waarde(s) + R() * .5 })).sort((a, b) => b.v - a.v);
+  const uit = [], arts = new Set(), deca = {}; let bekend = 0;
+  for (const { s } of top) {
+    const d = Math.floor((s.j || 0) / 10);
+    const ken = (M.w["a:" + art(s)] || 0) > .05;   // hoogstens 3 van artiesten die je al kent, zodat er ook iets te ontdekken valt
+    if (arts.has(art(s)) || (deca[d] || 0) >= 2 || (ken && bekend === 3)) continue;
+    bekend += ken;
+    arts.add(art(s)); deca[d] = (deca[d] || 0) + 1; uit.push(s);
+    if (uit.length === 5) break;
+  }
+  return uit;
+}
+function waarom(s) {
+  const f = kenmerken(s).filter(f => (M.w[f] || 0) > .05).sort((a, b) => M.w[b] - M.w[a]);
+  const a = f.find(x => x[0] === "a"), rest = f.filter(x => x[0] !== "a").slice(0, 2).sort((x, y) => (x[0] === "z") - (y[0] === "z")).map(naamKenmerk);
+  return a ? `Omdat je ${s.a} goed vindt.` : rest.length ? `Omdat je vaak kiest voor ${rest.join(" en ")}.` : "Een gok buiten je gewone smaak.";
+}
+function klaar(ed) {
+  const v = ed.d.filter(x => x[4] != null), goed = v.filter(x => x[4]).length;
+  return `<h2 class="soort big">Klaar voor vandaag</h2>
+    <p class="meta">${v.length ? `Ik voorspelde ${goed} van je ${v.length} keuzes juist. ` : ""}Elke ochtend rond 6 uur komen er nieuwe duels.</p>
+    <div class="kaarten"><section class="kaart"><h2>Voor jou, uit de radio van ${lang(D.dag).split(" ")[0]}</h2><ul class="rijtjes">${voorstellen().map(s =>
+      `<li><div><b>${esc(s.t)}</b><br><small>${esc(s.a)}${s.j ? ` · ${s.j}` : ""}</small><br><small>${esc(waarom(s))}</small></div><a class="knop" href="${esc(spotify(s))}" aria-label="Beluister ${esc(s.t)} in Spotify">Beluister</a></li>`).join("")}</ul></section>
+    <section class="kaart"><h2>Je keuzes van vandaag</h2><ul class="rijtjes">${ed.d.map(x => {
+      const a = song(x[1]), b = song(x[2]), [w, l] = x[3] === 2 ? [b, a] : [a, b];
+      return x[3] ? `<li><div><b>${esc(w.t)}</b> <small>${esc(w.a)}</small><br><small class="verloor">won van ${esc(l.t)}, ${esc(l.a)}</small></div><span class="n">${x[4] == null ? "" : x[4] ? "voorspeld" : "verrassing"}</span></li>`
+        : `<li><div class="verloor">${esc(a.t)} en ${esc(b.t)}</div><span class="n">overgeslagen</span></li>`; }).join("")}</ul></section></div>
+    <div class="knoppen"><button class="knop stil" data-terug>Laatste keuze ongedaan maken</button></div>`;
+}
+
+/* ---------- Gisteren ---------- */
+const balken = (rijen, max = Math.max(1, ...rijen.map(r => r[1]))) => `<div class="rijen">${rijen.map(([l, n]) =>
+  `<span class="lab" title="${esc(l)}">${esc(l)}</span><span class="spoor">${n ? `<i style="width:${n / max * 100}%"></i>` : ""}</span><span class="w${n ? "" : " nul"}">${nf.format(n)}</span>`).join("")}</div>`;
+const kolommen = rijen => { const max = Math.max(1, ...rijen.map(r => r[1]));
+  return `<div class="kolommen">${rijen.map(([l, n]) => `<span title="${esc(l)}: ${nf.format(n)}">${n ? nf.format(n) : ""}<i style="height:${n / max * 82}%"></i></span>`).join("")}</div>`; };
+const tegel = (l, w) => `<div class="tegel"><span>${l}</span><b>${w}</b></div>`;
+const lang = iso => new Date(iso + "T12:00:00").toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long" });
+function tekenGisteren() {
+  const c = D.cijfers;
+  $("#in").innerHTML = `<h2 class="soort big">Op de radio op ${lang(D.dag)}</h2>
+    <div class="tegels">${tegel("Keer gedraaid", nf.format(c.keer))}${tegel("Verschillende nummers", nf.format(c.verschillend))}${tegel("Voor het eerst", nf.format(c.eerst))}${tegel("Terug na 14 dagen of meer", nf.format(c.terug))}${tegel("Uit je gelikete nummers", nf.format(c.hart))}</div>
+    <div class="kolom2">${D.nieuws.map(b => { const l = b.k.map(k => byK.get(k)).filter(Boolean);
+      return `<section class="kaart"><h2>${esc(b.kop)}</h2><p style="margin:0">${esc(b.tekst)}</p><ul class="rijtjes">${l.map(s => `<li><div><b>${esc(s.t)}</b><br><small>${esc(s.a)}${s.j ? ` · ${s.j}` : ""}</small></div><a href="${esc(spotify(s))}" aria-label="Beluister ${esc(s.t)} in Spotify">Beluister</a></li>`).join("")}</ul></section>`; }).join("")}
+      <section class="kaart"><h2>Nummer 1 in de hitlijsten</h2><ul class="rijtjes">${D.hitlijsten.map(h => `<li><div><b>${esc(h.een[1])}</b> <small>${esc(h.een[0])}</small>${h.nieuw ? `<br><small>Hoogste nieuwe: ${esc(h.nieuw[2])} van ${esc(h.nieuw[1])} op ${h.nieuw[0]}</small>` : ""}</div><span class="n">${esc(h.naam)}<br>week ${h.week}</span></li>`).join("")}</ul></section>
+      <section class="kaart"><h2>Meest gedraaid</h2>${balken(c.meest.map(([a, t, n]) => [`${t}, ${a}`, n]))}</section>
+      <section class="kaart"><h2>Nummers per decennium</h2>${kolommen(c.decennia.map(([d, n]) => [d, n]))}<div class="assen">${c.decennia.map(([d]) => `<span>${String(d).slice(2)}'s</span>`).join("")}</div></section>
+      <section class="kaart"><h2>Keer gedraaid per zender</h2>${balken(D.zenders.map((z, i) => [z, c.zenders[i]]))}</section></div>`;
+}
+
+/* ---------- Ranglijst ---------- */
+function tekenRang() {
+  const l = ranglijst();
+  $("#in").innerHTML = l.length ? `<h2 class="soort big">Jouw ranglijst</h2><p class="meta">${nf.format(l.length)} nummers na ${nf.format(M.n)} duels. Winnen van een sterk nummer levert meer punten op.</p>
+    <ol class="rijtjes rang">${l.slice(0, 200).map((x, i) => `<li><span class="p">${i + 1}</span><div><b>${esc(x.s.t)}</b><br><small>${esc(x.s.a)}${x.s.j ? ` · ${x.s.j}` : ""} · <a href="${esc(spotify(x.s))}">Beluister</a></small></div><span class="n">${Math.round(x.e)} punten<br>${x.r[0]} gewonnen, ${x.r[1]} verloren</span></li>`).join("")}</ol>`
+    : `<p class="leeg">Je ranglijst begint bij je eerste duel.</p>`;
+}
+
+/* ---------- Smaak ---------- */
+function tekenSmaak() {
+  const dagen = Object.keys(st.dagen).filter(d => stemmen(st.dagen[d])).length;
+  const lijst = soort => Object.entries(M.f).filter(([f, [w, v]]) => f[0] === soort && w + v >= 3)
+    .map(([f, [w, v]]) => [soort === "z" ? D.zenders[f.slice(2)] : soort === "d" ? `Jaren ${f.slice(2)}` : f.slice(2), Math.round(w / (w + v) * 100), w + v]).sort((a, b) => b[1] - a[1] || b[2] - a[2]).slice(0, 8);
+  const blok = (kop, soort) => { const l = lijst(soort);
+    return `<section class="kaart"><h2>${kop} <small>% van de duels gewonnen</small></h2>${l.length ? balken(l.map(x => [x[0], x[1]]), 100) : `<p class="meta">Nog te weinig duels om iets te zeggen.</p>`}</section>`; };
+  const arts = Object.entries(M.w).filter(([f, w]) => f[0] === "a" && w > 0).sort((a, b) => b[1] - a[1]);
+  const naam = new Map([...D.nummers, ...Object.keys(st.s).map(song)].map(s => ["a:" + art(s), s.a]));
+  const g = arts.filter(([f]) => naam.has(f)).slice(0, 8);
+  $("#in").innerHTML = `<h2 class="soort big">Jouw smaak</h2><p class="meta">Ik begin met wat je hartjes in Gedraaid zeggen en stel dat bij met elk duel.</p>
+    <div class="tegels">${tegel("Duels gekozen", nf.format(M.n))}${tegel("Dagen meegedaan", nf.format(dagen))}${tegel("Juist voorspeld", M.voorspeld ? Math.round(M.juist / M.voorspeld * 100) + "%" : "nog niets")}</div>
+    <div class="kolom2">${blok("Decennia", "d")}${blok("Genres", "g")}${blok("Zenders", "z")}
+    <section class="kaart"><h2>Artiesten die bij je passen</h2>${g.length ? `<ul class="rijtjes">${g.map(([f]) => `<li><div>${esc(naam.get(f))}</div></li>`).join("")}</ul>` : `<p class="meta">Nog te weinig duels.</p>`}</section></div>`;
+}
+
+function teken() {
+  ({ duel: tekenDuel, gisteren: tekenGisteren, rang: tekenRang, smaak: tekenSmaak })[tab]();
+  document.querySelectorAll("[data-terug]").forEach(b => b.onclick = ongedaan);
+  $("#foot").textContent = `Uit de playlists van ${lang(D.dag)}. ${token ? syncTekst : "Je keuzes staan alleen in deze browser. Koppel je GitHub-sleutel in Gedraaid om ze te delen tussen pc en gsm."}`;
+}
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
+  tab = b.dataset.tab; document.querySelectorAll("[data-tab]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); teken();
+});
+
+/* ---------- Delen tussen toestellen: mijn/duels.json, met de sleutel die je in Gedraaid koppelde ---------- */
+const [OWNER, REPO] = (() => {
+  const host = location.hostname, pad = location.pathname.split("/").filter(Boolean);
+  return [host.endsWith(".github.io") ? host.split(".")[0] : "ivesvanassche", pad.length && !pad[0].endsWith(".html") ? pad[0] : "vrt-playlists"];
+})();
+const SYNC_URL = `https://api.github.com/repos/${OWNER}/${REPO}/contents/mijn/duels.json`;
+const token = (() => { const g = lsGet("gh-sync-token"); return lsGet("gedraaid-token") || (g && g !== "uit" ? g : ""); })();
+let syncTekst = "Je keuzes worden gedeeld tussen je toestellen.", syncTimer = null, syncBezig = false, syncNodig = false;
+const kop = (accept = "application/vnd.github+json") => ({ Authorization: `Bearer ${token}`, Accept: accept, "X-GitHub-Api-Version": "2022-11-28" });
+function b64(tekst) {
+  const b = new TextEncoder().encode(tekst); let s = "";
+  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+async function haal() {
+  const r = await fetch(`${SYNC_URL}?t=${Date.now()}`, { headers: kop(), cache: "no-store" });
+  if (r.status === 404) return { st: { dagen: {}, s: {} }, sha: null };
+  if (r.status === 401 || r.status === 403) throw new Error("sleutel");
+  if (!r.ok) throw new Error("netwerk");
+  const j = await r.json();
+  let tekst;
+  if (j.content) tekst = new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\s/g, "")), c => c.charCodeAt(0)));
+  else { const q = await fetch(`${SYNC_URL}?t=${Date.now()}`, { headers: kop("application/vnd.github.raw+json"), cache: "no-store" }); if (!q.ok) throw new Error("netwerk"); tekst = await q.text(); }   // groter dan 1 MB
+  const x = leesSt(tekst);
+  if (!x) throw new Error("bestand");   // nooit overschrijven wat we niet kunnen lezen
+  return { st: x, sha: j.sha };
+}
+// Per dag telt de versie met de recentste keuze
+function voegSamen(a, b) {
+  const uit = { dagen: { ...a.dagen }, s: { ...a.s, ...b.s } };
+  for (const [dag, d] of Object.entries(b.dagen)) if (!uit.dagen[dag] || (d.t || 0) > (uit.dagen[dag].t || 0)) uit.dagen[dag] = d;
+  return uit;
+}
+const vast = x => JSON.stringify(Object.keys(x.dagen).sort().map(d => [d, x.dagen[d]]));
+function planSync(ms) { if (!token) return; syncNodig = true; clearTimeout(syncTimer); syncTimer = setTimeout(sync, ms); }
+async function sync() {
+  if (!token) return;
+  if (syncBezig) return planSync(3000);
+  syncBezig = true; syncNodig = false; clearTimeout(syncTimer);
+  try {
+    for (let poging = 0; ; poging++) {
+      const ver = await haal(), nieuw = voegSamen(ver.st, st);
+      if (vast(nieuw) !== vast(ver.st)) {
+        const r = await fetch(SYNC_URL, { method: "PUT", headers: { ...kop(), "Content-Type": "application/json" },
+          body: JSON.stringify({ message: "Duels bijgewerkt", content: b64(JSON.stringify(nieuw)), ...(ver.sha ? { sha: ver.sha } : {}) }) });
+        if ((r.status === 409 || r.status === 422) && poging < 3) continue;   // ondertussen gewijzigd op een ander toestel
+        if (r.status === 401 || r.status === 403) throw new Error("sleutel");
+        if (!r.ok) throw new Error("netwerk");
+      }
+      const samen = voegSamen(nieuw, st), anders = vast(samen) !== vast(st);   // wat intussen gekozen werd, blijft
+      st = samen; bewaar();
+      $("#melding").hidden = true;
+      if (anders && D) { vandaag = null; laatste = ""; leer(); teken(); }
+      return;
+    }
+  } catch (e) {
+    $("#melding").hidden = false;
+    $("#melding").textContent = e.message === "sleutel" ? "GitHub weigert je sleutel. Koppel hem opnieuw in Gedraaid (Vinkjes delen). Je keuzes staan wel in deze browser."
+      : e.message === "bestand" ? "Het gedeelde bestand mijn/duels.json is niet leesbaar. Je keuzes staan wel in deze browser."
+      : "Delen met je andere toestellen lukte niet. Je keuzes staan in deze browser en worden later doorgestuurd.";
+  } finally { syncBezig = false; }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" || syncNodig) sync(); });
+
+(async () => {
+  try {
+    const r = await fetch("data/duel.json", { cache: "no-cache" });
+    if (!r.ok) throw new Error(r.status);
+    D = await r.json();
+  } catch { $("#in").innerHTML = `<p class="leeg">De duels konden niet geladen worden. Probeer het zo meteen opnieuw.</p>`; return; }
+  byK = new Map(D.nummers.map(s => [s.k, s]));
+  // eerst de keuzes van je andere toestellen ophalen, want die bepalen de duels van vandaag
+  if (token) await Promise.race([sync(), new Promise(r => setTimeout(r, 4000))]);
+  leer(); teken();
+})();
+</script>
+</body>
+</html>

@@ -13,6 +13,8 @@ door dagelijks op te halen groeit hier een volledig archief.
 - `data/site.json`: compacte versie voor de website.
 - `data/genres.json`: genres per titel (van Deezer).
 - `data/jaren.json`: releasejaar per nummer (van MusicBrainz).
+- `duel.py`, `data/duel.json`, `duel.html`: elke dag 8 duels tussen nummers van gisteren, met nieuws en cijfers van die dag.
+  Je keuzes staan in je browser en, met een gekoppelde sleutel, in `mijn/duels.json`.
 - `index.html`: de website (GitHub Pages).
 - `mijn/playlist.json`: je playlist-vinkjes (aangemaakt door de site zodra je een sleutel koppelt).
 - `data/done.json`: welke dagen al volledig opgehaald zijn.
