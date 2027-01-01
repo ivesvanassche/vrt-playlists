@@ -104,7 +104,7 @@ Nummers met een onbekend jaar komen na de gekende jaren. Kerstnummers tellen mee
 
 `hitlijsten.py` haalt de VRT-hitlijsten op van [hitnoteringen.be](https://www.hitnoteringen.be) (gewone webpagina's, geen sleutel nodig):
 MNM50, De Afrekening, Radio 2 Top 30 en Radio 1 Vox (wekelijks) en De Tijdloze, De Eindafrekening, MNM1000, Radio 2 Top 2000,
-Radio 1 Vox 100 en Radio Bene Evergreen 1000 (jaarlijks). Welke lijsten, staat bovenaan in `LIJSTEN`.
+Radio 1 Vox 100 en Radio Bene Evergreen 1000 (jaarlijks), plus de lijsten van Joe, Joe Gold en Willy (zonder hun albumlijsten). Welke lijsten, staat bovenaan in `LIJSTEN`.
 
 - Elke editie wordt één keer opgehaald en bewaard in `data/hitlijsten/<lijst>.json` (het archief gaat terug tot 1970).
   Per run maximaal 1500 nieuwe edities, dus het volledige archief komt er in een paar dagen.
