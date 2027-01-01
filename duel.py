@@ -38,7 +38,8 @@ def laatste_dag(plays: list[dict]) -> str:
     for p in plays:
         if p["datum"] < vandaag:
             laatste[p["datum"]][p["zender"]] = max(p["tijd"], laatste[p["datum"]].get(p["zender"], ""))
-    actief = [z for z, i in ZENDERS.items() if i["actief"] and i["op_site"]]
+    # zonder DPG-zenders: loopt er daar één vast, dan mogen de duels niet blijven staan
+    actief = [z for z, i in ZENDERS.items() if i["actief"] and i["op_site"] and "dpg" not in i]
     vol = [d for d, z in laatste.items() if all(z.get(x, "") >= "18:00" for x in actief)]
     return max(vol or laatste)
 

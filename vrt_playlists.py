@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Haalt de playlists van de VRT-radiozenders op via de gids van VRT MAX, en die van Willy (zie dpg.py).
+"""Haalt de playlists van de VRT-radiozenders op via de gids van VRT MAX, en die van Willy en Joe (zie dpg.py).
 
 Werking:
   1. Per zender en per dag de programmagids opvragen
@@ -46,6 +46,13 @@ ZENDERS = {
     "radio-bene":            {"naam": "Radio Bene",     "actief": True, "op_site": True},
     # Geen VRT maar DPG Media, zie dpg.py. Nieuwe zenders onderaan: duel.html bewaart het volgnummer van de zender.
     "willy":                 {"naam": "Willy",          "actief": True, "op_site": True, "dpg": ("api.willy.radio", "willy_be")},
+    "willy-class-x":         {"naam": "Willy Class X",  "actief": True, "op_site": True, "dpg": ("api.willy.radio", "willy_be_class_x")},
+    "joe":                   {"naam": "Joe",            "actief": True, "op_site": True, "dpg": ("api.joe.be", "joe_fm")},
+    "joe-top2000":           {"naam": "Joe Top 2000",   "actief": True, "op_site": True, "dpg": ("api.joe.be", "top2000")},
+    "joe-80s-90s":           {"naam": "Joe 80s & 90s",  "actief": True, "op_site": True, "dpg": ("api.joe.be", "joe_80s_90s")},
+    "joe-easy":              {"naam": "Joe Easy",       "actief": True, "op_site": True, "dpg": ("api.joe.be", "joe_easy")},
+    "joe-lage-landen":       {"naam": "Joe Lage Landen","actief": True, "op_site": True, "dpg": ("api.joe.be", "joe_lage_landen")},
+    "joe-gold":              {"naam": "Joe Gold",       "actief": True, "op_site": True, "dpg": ("api.joe.be", "joe_gold")},
 }
 
 API = "https://www.vrt.be/vrtnu-api/graphql/public/v1"

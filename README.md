@@ -8,7 +8,7 @@ door dagelijks op te halen groeit hier een volledig archief.
 
 - `vrt_playlists.py`: haalt per zender en per dag de programma's op, en per programma de playlist.
 - `queries/`: de vragen die VRT MAX zelf aan de VRT-dienst stelt.
-- `dpg.py`: haalt de nummers van Willy op (DPG Media). Die lijst gaat jaren terug: een nieuwe zender wordt
+- `dpg.py`: haalt de nummers van Willy en Joe op (DPG Media). Die lijst gaat jaren terug: een nieuwe zender wordt
   bij de eerste run vanzelf aangevuld vanaf 25 november 2026.
 - `data/plays.csv`: elk gedraaid nummer (zender, datum, uur, programma, artiest, titel).
 - `data/songs.csv`: per nummer hoeveel keer het gedraaid is, eerste en laatste keer.
@@ -25,7 +25,7 @@ door dagelijks op te halen groeit hier een volledig archief.
 ## Zenders
 
 Standaard worden alle VRT-zenders opgehaald: Radio 1, Studio Brussel, MNM, Radio 2, Klara,
-De Tijdloze en Radio Bene, plus Willy. Bovenaan `vrt_playlists.py` staat per zender:
+De Tijdloze en Radio Bene, plus Willy, Willy Class X, Joe en vijf Joe-zijzenders. Bovenaan `vrt_playlists.py` staat per zender:
 - `"actief"`: ophalen en bewaren in `plays.csv` en `songs.csv`.
 - `"op_site"`: tonen op de website. Klara staat op `False`: wel bewaard, niet getoond.
 
@@ -88,8 +88,10 @@ De filter "Nieuw in de laatste 24 uur" toont enkel nummers die dit jaar uitgebra
 
 `top2000.html` telt af van 2000 naar 1, met weetjes, statistieken en een lijst van wat je al hoorde.
 `top2000.py` berekent de lijst (`data/top2000-2026.json`) bij elke run van de workflow:
-meest gedraaid eerst, bij een gelijke stand het oudste releasejaar, daarna de vroegste eerste keer gedraaid.
-Nummers met een onbekend jaar komen na de gekende jaren. Kerstnummers tellen mee (`KERST_MEETELLEN`).
+hoogste score eerst, bij een gelijke stand het oudste releasejaar, daarna de vroegste eerste keer gedraaid.
+Nummers met een onbekend jaar komen na de gekende jaren.
+De score is het aantal keer gedraaid, maar draait een zender elk nummer gemiddeld meer dan 5 keer (`HERHALING`),
+dan telt een keer op die zender 5 gedeeld door dat gemiddelde. De weging per zender staat in het bestand bij `weging`. Kerstnummers tellen mee (`KERST_MEETELLEN`).
 
 - De lijst is voorlopig tot de laatste playlists van 31 december van elke zender binnen zijn (ten vroegste kort na
   middernacht). Dan wordt ze definitief en verandert ze niet meer (tenzij met `python top2000.py --opnieuw`).

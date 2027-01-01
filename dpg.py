@@ -1,4 +1,4 @@
-"""Haalt de gedraaide nummers op van zenders van DPG Media (Willy), via de niet officieel gedocumenteerde
+"""Haalt de gedraaide nummers op van zenders van DPG Media (Willy en Joe), via de niet officieel gedocumenteerde
 lijst achter hun websites.
 
 Een zender toevoegen: een regel in ZENDERS in vrt_playlists.py, met "dpg": (server, zender-id).
@@ -18,7 +18,7 @@ import requests
 TZ = ZoneInfo("Europe/Brussels")
 UTC = datetime.timezone.utc
 BEGIN = datetime.datetime(2026, 11, 25, tzinfo=TZ)   # eerste dag van Gedraaid
-PER_VRAAG = 500
+PER_VRAAG = 200   # 500 kan ook, maar loopt bij sommige Joe-zenders vast
 MAX_VRAGEN = 200
 PAUZE = 1.0   # seconden tussen verzoeken
 
@@ -37,10 +37,10 @@ def iso(d: datetime.datetime) -> str:
 
 
 def vraag(server: str, station: str, tot: datetime.datetime, tries: int = 4) -> list[dict]:
-    for i in range(tries):
+    for i in range(tries):   # grote vragen lopen soms vast op de server: na een fout telkens de helft vragen
         try:
-            r = requests.get(f"https://{server}/2.0/tracks/plays", timeout=45, params={
-                "limit": PER_VRAAG, "_station_id": station,
+            r = requests.get(f"https://{server}/2.0/tracks/plays", timeout=90, params={
+                "limit": PER_VRAAG >> i, "_station_id": station,
                 "upto": tot.astimezone(TZ).strftime("%Y-%m-%d %H:%M:%S %z")})
             if r.status_code == 200:
                 return r.json()["played_tracks"]
@@ -82,6 +82,10 @@ _FT_ACHTERAAN = re.compile(r"\s+ft\.?\s+([^()]+)$", re.I)   # "Through Fire & As
 # Soms blijft de bestandsnaam staan: "FAKE INDIANS - NO HOUSE NO DOOR - 48K-24B", "07 - GORKI"
 _BESTAND = re.compile(r"\s+-\s.*\b\d\dK\b.*$|^\d\d\s+-\s+", re.I)
 
+# "(long version)", "(original version)": zelfde nummer. Geen remixes of live-versies.
+_VERSIE = re.compile(r"\s*[(\[](?![^)\]]*(?:\bmix|remix|live))[^)\]]*(?<!-)\bversion[)\]]", re.I)
+ARTIESTEN = {"miley": "mileycyrus", "urbanus": "urbanusvananus"}   # kortere naam bij DPG
+
 
 def gewone_letters(tekst: str) -> str:
     """"FLEETWOOD MAC" -> "Fleetwood Mac", "QUEEN and DAVID BOWIE" -> "Queen & David Bowie"."""
@@ -102,13 +106,25 @@ class Schrijfwijze:
                 nummers[sleutel(p["artiest"], p["titel"])][p["artiest"], p["titel"]] += 1
         self.naam = {k: c.most_common(1)[0][0] for k, c in tel.items() if k}
         self.nummers = {k: c.most_common(1)[0][0] for k, c in nummers.items()}
+        los = defaultdict(set)
+        for n in self.nummers.values():
+            los[self.los(*n)].add(n)
+        self.losse = {k: n.pop() for k, n in los.items() if len(n) == 1}   # enkel als er geen twijfel is
 
     def kaal(self, a: str) -> str:
         """Zonder lidwoord en spaties: "KREUNERS" = "De Kreuners", "FONTAINES DC" = "Fontaines D.c."."""
-        return re.sub(r"^(?:the|de) | the$", "", self.v(a)).replace(" ", "")
+        return re.sub(r"^(?:the|de|het) | the$", "", self.v(a)).replace(" ", "")
+
+    def los(self, a: str, t: str) -> tuple[str, str]:
+        """Ruimer vergelijken: "Runnin'" = "Running", "A Town Called Malice" = "Town Called Malice", "&" = "And"."""
+        t = re.sub(r"(\w)in['’](?!\w)", r"\1ing", _VERSIE.sub("", t)).replace("&", " and ")
+        return self.kaal(a), re.sub(r"^(?:the|an?) ", "", self.v(t)).replace(" ", "")
 
     def artiest(self, a: str) -> str:
         a = _BESTAND.sub("", a)
+        k = ARTIESTEN.get(self.kaal(a))
+        if k in self.naam:
+            return self.naam[k]
         return self.naam.get(self.kaal(a)) or gewone_letters(a)
 
     def nummer(self, artiest: str, titel: str) -> tuple[str, str]:
@@ -121,4 +137,7 @@ class Schrijfwijze:
                 a += f" Feat. {gast[1].strip()}"
         if re.search(r"\blive\b", titel, re.I):   # een live-versie houdt haar eigen titel
             return a, titel
-        return self.nummers.get(self.sleutel(a, titel), (a, titel))
+        gevonden = self.nummers.get(self.sleutel(a, titel)) or self.losse.get(self.los(a, titel)) or (a, titel)
+        if re.search(r"\blive\b", gevonden[1], re.I):   # de VRT draaide enkel de live-versie
+            return gevonden[0], titel
+        return gevonden

@@ -220,7 +220,7 @@ footer #foot { flex-basis: 100%; }
 <div class="wrap">
   <header class="masthead">
     <h1>Gedraaid</h1>
-    <span class="onair">Playlists van de VRT-radio en Willy</span>
+    <span class="onair">Playlists van VRT, Willy en Joe</span>
     <a class="topknop" href="top2000.html">🏆 Top 2000</a>
     <a class="topknop" href="duel.html">⚔️ Duel</a>
     <button class="synk-knop" id="syncKnop" aria-expanded="false" aria-controls="syncPaneel">⇄ Vinkjes delen</button>
@@ -865,7 +865,7 @@ fetch(`data/site.json?t=${Date.now()}`)
     const P = D.plays;
     $("#sub").textContent = `${nf.format(D.songs.length)} verschillende nummers, samen ${nf.format(P.s.length)} keer gedraaid tussen ${dag(P.t[0])} en ${dag(P.t[P.t.length - 1])}.`;
     if (token) { syncStatus("Vinkjes ophalen…"); sync(); } else syncStatus("Je vinkjes worden alleen in deze browser bewaard. Koppel je GitHub-sleutel om ze op al je toestellen te zien.");
-    $("#foot").textContent = `Bron: de playlists op VRT MAX en van Willy. Bijgewerkt op ${new Date(D.generated).toLocaleString("nl-BE", { timeZone: TZ, dateStyle: "long", timeStyle: "short" })}.`;
+    $("#foot").textContent = `Bron: de playlists op VRT MAX en van Willy en Joe. Bijgewerkt op ${new Date(D.generated).toLocaleString("nl-BE", { timeZone: TZ, dateStyle: "long", timeStyle: "short" })}.`;
     render();
     spStart();
   })
@@ -1119,7 +1119,7 @@ async function spUitvoeren({ naam, nummers, duur }) {
     }
     if (!uris.length) throw new Error("niets");
     spVoortgang("Playlist aanmaken…");
-    const pl = await sp("POST", "/me/playlists", { name: naam.slice(0, 100), public: false, description: "Gemaakt met Gedraaid, de playlists van de VRT-radio en Willy." });
+    const pl = await sp("POST", "/me/playlists", { name: naam.slice(0, 100), public: false, description: "Gemaakt met Gedraaid, de playlists van VRT, Willy en Joe." });
     for (let i = 0; i < uris.length; i += 100) {
       spVoortgang(`Nummers toevoegen: ${Math.min(i + 100, uris.length)} van ${uris.length}…`);
       await sp("POST", `/playlists/${pl.id}/items`, { uris: uris.slice(i, i + 100) });

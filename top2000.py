@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Maakt je eigen Top 2000 uit de nummers in data/plays.csv, voor top2000.html.
 
-Volgorde: 1. meest gedraaid, 2. oudste releasejaar (onbekend jaar komt na de gekende jaren),
+Volgorde: 1. hoogste score, 2. oudste releasejaar (onbekend jaar komt na de gekende jaren),
           3. vroegste eerste keer gedraaid.
+De score is het aantal keer gedraaid, maar op een zender die zijn nummers vaak herhaalt telt een keer minder
+mee (zie weeg_zenders): anders bepalen een paar zenders met een korte speellijst de hele lijst.
 
 De lijst wordt bij elke run opnieuw berekend tot en met de plays van TOT. Na middernacht wordt ze één
 keer definitief bewaard, zodra de laatste playlists van het jaar binnen zijn: van elke zender is er al
@@ -33,6 +35,7 @@ HEROPEND = True                     # True: de lijst blijft voorlopig en wordt b
                                     # definitief (1/1/2027: er komen nog zenders bij). Op False zetten om ze vast te leggen.
 KERST_MEETELLEN = True              # False: kerstnummers vallen uit de lijst
 MAX_WEETJES = 6
+HERHALING = 5   # zoveel keer mag een zender zijn nummers gemiddeld draaien voor ze minder gaan tellen
 
 UIT = Path(f"data/top2000-{JAAR}.json")
 HITLIJSTEN = Path("data/hitlijsten")
@@ -212,11 +215,23 @@ def weetjes(s: dict, ctx: dict) -> list[str]:
         w.append((7, "Neem je tijd: dit is een van de tien langste nummers in de lijst."))
     if s["nr"] == ctx["oudste"]:
         w.append((10, "Dit is het oudste nummer van de hele lijst."))
-    gelijk = ctx["standen"][n]
+    gelijk = ctx["standen"][s["p"]]
     if gelijk > 1:
-        w.append((1, f"{gelijk} nummers werden precies {n} keer gedraaid; het releasejaar bepaalde de volgorde."))
+        score = f"{s['p']:g}".replace(".", ",")
+        w.append((1, f"{gelijk} nummers hebben precies dezelfde score ({score}); het releasejaar bepaalde de volgorde."))
     w.sort(key=lambda x: -x[0])
     return [t for _, t in w[:MAX_WEETJES]]
+
+
+def weeg_zenders(per: dict) -> dict:
+    """Per zender hoeveel één keer gedraaid telt: 1, of minder als ze elk nummer gemiddeld meer dan
+    HERHALING keer draait. Voorbeeld: 15.000 keer gedraaid met 500 nummers = 30 keer per nummer, dus 5/30 = 0,17."""
+    keer, nummers = Counter(), Counter()
+    for pl in per.values():
+        z = Counter(p["zender"] for p in pl)
+        keer.update(z)
+        nummers.update(z.keys())
+    return {z: round(min(1, HERHALING * nummers[z] / keer[z]), 2) for z in keer}
 
 
 def jaar_binnen(plays: list[dict]) -> bool:
@@ -239,6 +254,7 @@ def maak() -> dict:
         k = ruime_sleutel(p["artiest"], p["titel"], zelfde)
         per[k].append(p)
         varianten[k][sleutel(p["artiest"], p["titel"])] += 1
+    weging = weeg_zenders(per)
     info = tel(plays)
     jr, gr = Jaren(JAREN), Genres(GENRES)
     hartjes = json.loads(HARTJES.read_text(encoding="utf-8")).get("pl", {}) if HARTJES.exists() else {}
@@ -260,12 +276,13 @@ def maak() -> dict:
         if not KERST_MEETELLEN and KERST.search(t):
             continue
         alle.append({"k": k, "a": a, "t": t, "plays": pl, "n": len(pl), "j": j,
+                     "p": round(sum(weging[p["zender"]] for p in pl), 2),
                      "namen": namen_k, "ed": ed})
-    alle.sort(key=lambda s: (-s["n"], s["j"] or 9999, s["plays"][0]["start"], s["k"]))
+    alle.sort(key=lambda s: (-s["p"], s["j"] or 9999, s["plays"][0]["start"], s["k"]))
     top = alle[:AANTAL]
 
     ctx = {"namen": namen, "jaren": Counter(s["j"] for s in top),
-           "standen": Counter(s["n"] for s in top), "artiesten": defaultdict(list), "titels": defaultdict(list),
+           "standen": Counter(s["p"] for s in top), "artiesten": defaultdict(list), "titels": defaultdict(list),
            "aantal_zenders": len({p["zender"] for p in plays}), "zendernamen": {z["naam"] for z in ZENDERS.values()},
            "samen_uit": gezamenlijk(per)}
     for nr, s in enumerate(top, 1):
@@ -297,7 +314,7 @@ def maak() -> dict:
             dagen[(p["t"].date() - van).days] += 1
             uren[p["t"].hour] += 1
         ks = [x for v in s["namen"] for x in sleutels(info[v]["artiest"], info[v]["titel"])]
-        rij = {"a": s["a"], "t": s["t"], "h": s["hoofd"], "n": s["n"], "j": s["j"], "l": s["l"],
+        rij = {"a": s["a"], "t": s["t"], "h": s["hoofd"], "n": s["n"], "p": s["p"], "j": s["j"], "l": s["l"],
                "g": gr.voor(s["a"], s["t"], "nummer")[:2], "z": [s["z"][z] for z in zenders],
                "d": dagen, "u": uren, "w": weetjes(s, ctx),
                "sp": next((ids[(i % 2, k)] for i, k in enumerate(ks) if (i % 2, k) in ids), "")}
@@ -308,7 +325,8 @@ def maak() -> dict:
         uit.append(rij)
     return {"jaar": JAAR, "gemaakt": datetime.datetime.now(TZ).isoformat(timespec="minutes"), "definitief": binnen and not HEROPEND, "heropend": HEROPEND,
             "van": van.isoformat(), "tot": laatste.isoformat(),
-            "keer": len(plays), "verschillend": len(per), "zenders": zenders, "nummers": uit}
+            "keer": len(plays), "verschillend": len(per), "zenders": zenders,
+            "weging": {i["naam"]: weging.get(z, 1) for z, i in ZENDERS.items() if i["op_site"]}, "nummers": uit}
 
 
 def main() -> None:
