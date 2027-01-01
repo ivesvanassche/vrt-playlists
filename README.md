@@ -91,6 +91,8 @@ Nummers met een onbekend jaar komen na de gekende jaren. Kerstnummers tellen mee
 
 - De lijst is voorlopig tot de laatste playlists van 31 december van elke zender binnen zijn (ten vroegste kort na
   middernacht). Dan wordt ze definitief en verandert ze niet meer (tenzij met `python top2000.py --opnieuw`).
+- `HEROPEND = True` in `top2000.py` houdt de lijst open, bv. zolang extra zenders nog aangevuld worden. Op `False` zetten
+  legt ze bij de volgende run weer vast.
 - `data/top2000-zelfde.json`: nummers en artiesten die de zenders op twee manieren schrijven ("Gorky" en "Gorki").
 - `data/top2000-jaren.json`: verbeterde releasejaren, gaan voor op MusicBrainz (dat soms het jaar van een heruitgave geeft).
 - Afspelen gebeurt in Spotify zelf (Premium), met dezelfde Client ID als de playlistknop. De pagina maakt één keer een

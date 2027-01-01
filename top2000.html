@@ -251,7 +251,7 @@ function teken() {
     $("#standL").textContent = "Nog niet begonnen"; $("#standR").textContent = "";
     $("#nr").textContent = TOTAAL; $("#titel").textContent = "Klaar voor het aftellen";
     $("#artiest").textContent = `${nf.format(TOTAAL)} nummers, samen ${duur(som(N, s => s.l))} muziek`;
-    $("#meta").textContent = `De meest gedraaide nummers op ${D.zenders.length} VRT-zenders, van ${datum(D.van)} tot en met ${datum(D.tot)}.`;
+    $("#meta").textContent = `De meest gedraaide nummers op ${D.zenders.length} radiozenders, van ${datum(D.van)} tot en met ${datum(D.tot)}.`;
     $("#kaarten").innerHTML = "";
     return;
   }
@@ -410,7 +410,7 @@ function playlistVragen() {
   const zoeken = N.filter(s => !s.sp).length;
   dialoog(`<h2>Playlist maken in Spotify</h2>
     <p>Eén keer nodig: een privé-playlist met alle nummers van ${TOTAAL} naar 1. Van ${nf.format(zoeken)} nummers moet het Spotify-nummer nog gezocht worden, dat duurt enkele minuten.</p>
-    ${D.definitief ? "" : `<p><b>De lijst is nog voorlopig.</b> Wacht liever tot de laatste playlists van ${JAAR} binnen zijn, anders moet je de playlist opnieuw maken.</p>`}
+    ${D.definitief ? "" : `<p><b>De lijst is nog voorlopig.</b> Wacht liever tot ${D.heropend ? "alle extra zenders zijn aangevuld" : `de laatste playlists van ${JAAR} binnen zijn`}, anders moet je de playlist opnieuw maken.</p>`}
     <div class="knoppen"><button class="knop spot" id="plMaak">Playlist maken</button><button class="knop" id="plNiet">Niet nu</button></div>`);
   $("#plNiet").onclick = () => $("#dlg").close();
   $("#plMaak").onclick = playlistMaken;
@@ -550,7 +550,7 @@ fetch(`data/top2000-${JAAR}.json`, { cache: "no-cache" }).then(r => { if (!r.ok)
   D = d; N = d.nummers; TOTAAL = N.length;
   const b = lsJson(STAND, null); if (b && b.pos >= 0 && b.pos <= TOTAAL) st = b;
   $("#jaar").textContent = JAAR; $("#laden").hidden = true;
-  if (!D.definitief) { $("#voorlopig").hidden = false; $("#voorlopig").textContent = `Voorlopige lijst: ze verandert nog elke dag en wordt definitief zodra de laatste playlists van ${JAAR} binnen zijn. Rondkijken kan al, maar plaatsen kunnen nog verschuiven.`; }
+  if (!D.definitief) { $("#voorlopig").hidden = false; $("#voorlopig").textContent = D.heropend ? "Nog niet definitief: de lijst is heropend omdat er extra zenders bij komen. Ze wordt herberekend en pas vastgelegd als alles is aangevuld, dus plaatsen verschuiven nog." : `Voorlopige lijst: ze verandert nog elke dag en wordt definitief zodra de laatste playlists van ${JAAR} binnen zijn. Rondkijken kan al, maar plaatsen kunnen nog verschuiven.`; }
   $("#foot").textContent = `Volgorde: vaakst gedraaid op ${D.zenders.join(", ")} van ${datum(D.van)} tot en met ${datum(D.tot)}. Bij een gelijke stand staat het oudste nummer hoger. Releasejaren van MusicBrainz, hitlijsten van hitnoteringen.be.`;
   indexeer(); kiesTab("tellen"); naLogin();
 }).catch(() => { $("#laden").textContent = "De Top 2000 kon niet geladen worden. Herlaad de pagina om het opnieuw te proberen."; });

@@ -29,6 +29,8 @@ from vrt_playlists import (_GAST, DONE, GENRES, JAREN, TZ, ZENDERS, hoofdartiest
 JAAR = 2026
 AANTAL = 2000
 TOT = datetime.date(JAAR, 12, 31)   # laatste dag die meetelt
+HEROPEND = True                     # True: de lijst blijft voorlopig en wordt bij elke run herberekend, ook al was ze
+                                    # definitief (1/1/2027: er komen nog zenders bij). Op False zetten om ze vast te leggen.
 KERST_MEETELLEN = True              # False: kerstnummers vallen uit de lijst
 MAX_WEETJES = 6
 
@@ -304,7 +306,7 @@ def maak() -> dict:
         if KERST.search(s["t"]):
             rij["kerst"] = 1
         uit.append(rij)
-    return {"jaar": JAAR, "gemaakt": datetime.datetime.now(TZ).isoformat(timespec="minutes"), "definitief": binnen,
+    return {"jaar": JAAR, "gemaakt": datetime.datetime.now(TZ).isoformat(timespec="minutes"), "definitief": binnen and not HEROPEND, "heropend": HEROPEND,
             "van": van.isoformat(), "tot": laatste.isoformat(),
             "keer": len(plays), "verschillend": len(per), "zenders": zenders, "nummers": uit}
 
@@ -313,7 +315,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--opnieuw", action="store_true", help="ook een definitieve lijst opnieuw berekenen")
     args = ap.parse_args()
-    if UIT.exists() and not args.opnieuw and json.loads(UIT.read_text(encoding="utf-8"))["definitief"]:
+    if UIT.exists() and not args.opnieuw and not HEROPEND and json.loads(UIT.read_text(encoding="utf-8"))["definitief"]:
         print(f"Top {AANTAL} van {JAAR} is definitief en blijft zoals ze is.")
         return
     d = maak()
