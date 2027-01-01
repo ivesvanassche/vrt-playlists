@@ -25,7 +25,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from genres import Genres
-from hitlijsten import sleutels
+from hitlijsten import EIGEN, sleutels
 from jaren import Jaren
 from vrt_playlists import (_GAST, DONE, GENRES, JAREN, TZ, ZENDERS, hoofdartiest, laad_plays, sleutel, tel,
                            vergelijkbaar, zonder_live)
@@ -90,6 +90,8 @@ def laad_hitlijsten():
     """Per nummer: Spotify-id en alle noteringen {lijst: [(editie, plaats)]}."""
     ids, plaatsen, namen = {}, defaultdict(dict), {}
     for f in sorted(HITLIJSTEN.glob("*.json")):
+        if f.stem == EIGEN[0]:   # onze eigen top 100 zegt niets over het verleden van een nummer
+            continue
         d = json.loads(f.read_text(encoding="utf-8"))
         namen[f.stem] = d["naam"]
         sl = [sleutels(n[0], n[1]) for n in d["nummers"]]

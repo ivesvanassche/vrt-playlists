@@ -223,6 +223,7 @@ footer #foot { flex-basis: 100%; }
     <span class="onair">Playlists van VRT, Willy en Joe</span>
     <a class="topknop" href="top2000.html">🏆 Top 2000</a>
     <a class="topknop" href="duel.html">⚔️ Duel</a>
+    <a class="topknop" href="#top100" id="top100Knop" hidden>📈 Top 100</a>
     <button class="synk-knop" id="syncKnop" aria-expanded="false" aria-controls="syncPaneel">⇄ Vinkjes delen</button>
   </header>
   <div class="sync" id="syncPaneel" hidden>
@@ -900,7 +901,7 @@ fetch(`data/site.json?t=${Date.now()}`)
     $("#sub").textContent = `${nf.format(D.songs.length)} verschillende nummers, samen ${nf.format(P.s.length)} keer gedraaid tussen ${dag(P.t[0])} en ${dag(P.t[P.t.length - 1])}.`;
     if (token) { syncStatus("Vinkjes ophalen…"); sync(); } else syncStatus("Je vinkjes worden alleen in deze browser bewaard. Koppel je GitHub-sleutel om ze op al je toestellen te zien.");
     $("#foot").textContent = `Bron: de playlists op VRT MAX en van Willy en Joe. Bijgewerkt op ${new Date(D.generated).toLocaleString("nl-BE", { timeZone: TZ, dateStyle: "long", timeStyle: "short" })}.`;
-    render();
+    if (location.hash !== "#top100" || !openTop100()) render();
     spStart();
   })
   .catch(() => {
@@ -1361,6 +1362,15 @@ let hitVraag = 0, _keys = null, _keer = null, _songMap = null;
 const keyVan = s => (_keys ||= D.songs.map((_, i) => plKey(i)))[s];
 const hitVan = s => (H && H.s[keyVan(s)]) || [];
 const editieLabel = (l, e) => !e ? "" : l.soort === "week" && e.includes("-") ? `week ${+e.split("-")[1]} van ${e.split("-")[0]}` : e;
+// Onze eigen weeklijst (top100.py): verschijnt op vrijdag en telt de zeven dagen ervoor, vrijdag t/m donderdag
+const EIGEN = "gedraaid-top-100";
+const isEigen = l => l.slug === EIGEN;
+function editieDagen(e) {
+  const [j, w] = e.split("-").map(Number), vier = new Date(Date.UTC(j, 0, 4));
+  const vrij = Date.UTC(j, 0, 4 - ((vier.getUTCDay() + 6) % 7) + (w - 1) * 7 + 4);
+  const f = (t, o) => new Date(t).toLocaleDateString("nl-BE", { timeZone: "UTC", day: "numeric", month: "short", ...o });
+  return `${f(vrij - 7 * 864e5)} t/m ${f(vrij - 864e5, { year: "numeric" })}`;
+}
 const eenheid = (l, n) => l.soort === "week" ? (n === 1 ? "week" : "weken") : (n === 1 ? "keer" : "keer");
 function keerTotaal() {
   if (_keer) return _keer;
@@ -1386,15 +1396,17 @@ function zoekSong(art, tit) {
 }
 function hitOk(s, hf) {
   const v = hitVan(s);
-  if (hf === "nu") return v.some(x => x[1]);
-  if (hf === "ooit") return v.length > 0;
+  // de eigen Top 100 telt hier niet mee: "in een hitlijst" gaat over de lijsten van de zenders
+  if (hf === "nu") return v.some(x => x[1] && !isEigen(H.lijsten[x[0]]));
+  if (hf === "ooit") return v.some(x => !isEigen(H.lijsten[x[0]]));
   const li = +hf.slice(1);
   return v.some(x => x[0] === li && (hf[0] === "o" || x[1]));
 }
-// Label bij een nummer: alleen de wekelijkse lijsten waar het nu in staat (max. 2, overzichtelijk)
+// Label bij een nummer: alleen de wekelijkse lijsten waar het nu in staat (max. 2, overzichtelijk) en de eigen Top 100
 function hitBadges(s) {
   if (!H) return "";
-  return hitVan(s).filter(x => x[1] && H.lijsten[x[0]].soort === "week").slice(0, 2).map(([li, nu, hoog, n]) => {
+  const nu = hitVan(s).filter(x => x[1] && H.lijsten[x[0]].soort === "week"), eigen = x => isEigen(H.lijsten[x[0]]);
+  return [...nu.filter(eigen), ...nu.filter(x => !eigen(x)).slice(0, 2)].map(([li, nu, hoog, n]) => {
     const l = H.lijsten[li];
     return `<a class="hit" href="#" data-hitlijst="${li}" data-editie="${esc(l.laatste)}" title="${esc(l.naam)}: nu op ${nu}, hoogste notering ${hoog}, ${n} ${eenheid(l, n)} in de lijst">${esc(l.naam)} #${nu}</a>`;
   }).join("");
@@ -1425,7 +1437,15 @@ function vulHitlijsten() {
   $("#hlLijst").innerHTML = zenders.map(z => `<optgroup label="${esc(z)}">${perZender(z).map(([l, i]) => opt(i, l.naam)).join("")}</optgroup>`).join("");
   state.hl = String(met[0][1]);
   $("#fHitWrap").hidden = false; $("#hitTab").hidden = false;
+  $("#top100Knop").hidden = !H.lijsten.some(l => isEigen(l) && l.edities);
 }
+// Rechtstreekse link naar de nieuwste Top 100: index.html#top100
+function openTop100() {
+  const li = H ? H.lijsten.findIndex(l => isEigen(l) && l.edities) : -1;
+  if (li < 0) return false;
+  toonHitlijst(li); return true;
+}
+$("#top100Knop").onclick = e => { e.preventDefault(); history.replaceState(null, "", "#top100"); openTop100(); };
 function toonHitlijst(li, editie) {
   Object.assign(state, { view: "hit", hl: String(li), hle: editie || "" });
   $("#hlLijst").value = state.hl;
@@ -1444,7 +1464,7 @@ function renderHit() {
     if (vraag !== hitVraag || state.view !== "hit") return;
     const edities = Object.keys(d.edities).sort().reverse();
     if (!edities.includes(state.hle)) state.hle = edities[0] || "";
-    $("#hlEditie").innerHTML = edities.map(e => `<option value="${e}"${e === state.hle ? " selected" : ""}>${esc(editieLabel(l, e))}</option>`).join("");
+    $("#hlEditie").innerHTML = edities.map(e => `<option value="${e}"${e === state.hle ? " selected" : ""}>${esc(isEigen(l) ? editieDagen(e) : editieLabel(l, e))}</option>`).join("");
     // hoogste notering en aantal keer, t.e.m. de gekozen editie
     const stat = new Map();
     for (const e of edities.slice().reverse()) {
@@ -1454,19 +1474,20 @@ function renderHit() {
     const q = fold(state.q.trim());
     let rows = (d.edities[state.hle] || []).map((r, k) => {
       const [art, tit, sp] = d.nummers[r[0]];
-      return { pos: r[3] || k + 1, vw: r[1], aw: r[2], art, tit, sp, s: zoekSong(art, tit), st: stat.get(r[0]) };
+      return { pos: r[3] || k + 1, vw: r[1], aw: r[2], art, tit, sp, s: zoekSong(art, tit), st: stat.get(r[0]), sc: d.score?.[state.hle]?.[k] };
     });
     if (q) rows = rows.filter(r => fold(r.art + " " + r.tit).includes(q));
     view = { rows, shown: 0, max: 1 };
     const nG = rows.filter(r => r.s >= 0).length;
-    $("#fCount").textContent = `${nf.format(rows.length)} nummers, ${nf.format(nG)} daarvan gedraaid op de radio`;
+    $("#fCount").textContent = isEigen(l) ? `${nf.format(rows.length)} nummers met de hoogste score van ${editieDagen(state.hle)}`
+      : `${nf.format(rows.length)} nummers, ${nf.format(nG)} daarvan gedraaid op de radio`;
     $("#status").hidden = rows.length > 0; $("#status").textContent = "Geen nummers in deze lijst die aan je zoekopdracht voldoen.";
     showMore();
   }).catch(() => { if (vraag === hitVraag) $("#status").textContent = "Deze hitlijst kon niet geladen worden."; });
 }
 function hitRijHtml(r) {
   const l = H.lijsten[+state.hl], g = r.s >= 0 ? keerTotaal()[r.s] : 0;
-  const bew = !r.vw ? `<span class="beweging nieuw">nieuw</span>`
+  const bew = !r.vw ? `<span class="beweging nieuw">${isEigen(l) && r.aw > 1 ? "terug" : "nieuw"}</span>`
     : r.vw > r.pos ? `<span class="beweging op" title="vorige keer ${r.vw}">▲ ${r.vw - r.pos}</span>`
     : r.vw < r.pos ? `<span class="beweging neer" title="vorige keer ${r.vw}">▼ ${r.pos - r.vw}</span>`
     : `<span class="beweging" title="vorige keer ${r.vw}">=</span>`;
@@ -1474,9 +1495,9 @@ function hitRijHtml(r) {
   const sp = r.sp ? `<a class="sp" href="spotify:track:${esc(r.sp)}" title="Open ${esc(r.tit)} in de Spotify-app">♫ Spotify</a>` : spotify(r.art, r.tit);
   return `<li class="row hitrij"${r.s >= 0 ? ` data-song="${r.s}" data-row="${r.s}"` : ""}>
     <span class="rank big">${r.pos}</span>
-    <span class="plays big">${g ? `<b>${nf.format(g)}<small>keer</small></b>` : `<b class="leeg" title="Niet gedraaid op de radio sinds Gedraaid bijhoudt">–</b>`}</span>
+    <span class="plays big">${r.sc ? `<b title="Score van die week: elke keer gedraaid telt mee volgens het gewicht van de zender">${fmtScore.format(r.sc[0])}<small>score</small></b>` : g ? `<b>${nf.format(g)}<small>keer</small></b>` : `<b class="leeg" title="Niet gedraaid op de radio sinds Gedraaid bijhoudt">–</b>`}</span>
     <span><span class="name">${esc(r.tit)}</span><br><span class="by">${esc(r.art)}</span><span class="pl">${r.s >= 0 ? hartKnop(r.s) : ""}${sp}</span></span>
-    <span class="when">${bew}<br>${r.st ? `hoogste ${r.st[0]} · ` : ""}${n} ${eenheid(l, n)}</span>
+    <span class="when">${bew}${r.sc ? ` · ${nf.format(r.sc[1])} keer gedraaid` : ""}<br>${r.st ? `hoogste ${r.st[0]} · ` : ""}${n} ${eenheid(l, n)}</span>
   </li>`;
 }
 // Spotify-playlist van een hitlijst: de Spotify-links van hitnoteringen.be meteen gebruiken
