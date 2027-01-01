@@ -94,7 +94,8 @@ De filter "Nieuw in de laatste 24 uur" toont enkel nummers die dit jaar uitgebra
 hoogste score eerst, bij een gelijke stand het oudste releasejaar, daarna de vroegste eerste keer gedraaid.
 Nummers met een onbekend jaar komen na de gekende jaren.
 De score is het aantal keer gedraaid, maar draait een zender elk nummer gemiddeld meer dan 5 keer (`HERHALING`),
-dan telt een keer op die zender 5 gedeeld door dat gemiddelde. De weging per zender staat in het bestand bij `weging`. Kerstnummers tellen mee (`KERST_MEETELLEN`).
+dan telt een keer op die zender 5 gedeeld door dat gemiddelde. Vanaf de editie van 2027 is de grens niet 5,
+maar het gemiddelde van MNM (`MAATSTAF`), zodat de regel ook over een heel jaar klopt. De weging per zender staat in het bestand bij `weging`. Kerstnummers tellen mee (`KERST_MEETELLEN`).
 
 - De lijst is voorlopig tot de laatste playlists van 31 december van elke zender binnen zijn (ten vroegste kort na
   middernacht). Dan wordt ze definitief en verandert ze niet meer (tenzij met `python top2000.py --opnieuw`).

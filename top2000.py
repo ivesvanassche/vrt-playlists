@@ -37,7 +37,8 @@ HEROPEND = False                    # True: de lijst blijft voorlopig en wordt b
                                     # definitief. Op False wordt ze vastgelegd zodra alles binnen is.
 KERST_MEETELLEN = True              # False: kerstnummers vallen uit de lijst
 MAX_WEETJES = 6
-HERHALING = 5   # zoveel keer mag een zender zijn nummers gemiddeld draaien voor ze minder gaan tellen
+HERHALING = 5   # editie 2026: zoveel keer mag een zender zijn nummers gemiddeld draaien voor ze minder gaan tellen
+MAATSTAF = "mnm"   # vanaf editie 2027 is de grens hoe vaak deze zender zijn nummers herhaalt: dat groeit mee met de periode
 
 UIT = Path(f"data/top2000-{JAAR}.json")
 HITLIJSTEN = Path("data/hitlijsten")
@@ -225,15 +226,17 @@ def weetjes(s: dict, ctx: dict) -> list[str]:
     return [t for _, t in w[:MAX_WEETJES]]
 
 
-def weeg_zenders(per: dict) -> dict:
-    """Per zender hoeveel één keer gedraaid telt: 1, of minder als ze elk nummer gemiddeld meer dan
-    HERHALING keer draait. Voorbeeld: 15.000 keer gedraaid met 500 nummers = 30 keer per nummer, dus 5/30 = 0,17."""
+def weeg_zenders(per: dict, jaar: int = JAAR) -> dict:
+    """Per zender hoeveel één keer gedraaid telt: 1, of minder als ze elk nummer gemiddeld vaker draait dan de grens.
+    De grens is HERHALING voor 2026, en vanaf 2027 het gemiddelde van MAATSTAF (over een heel jaar draait elke
+    zender zijn nummers vaker dan 5 keer). Voorbeeld: 30 keer per nummer bij een grens van 5 = 5/30 = 0,17."""
     keer, nummers = Counter(), Counter()
     for pl in per.values():
         z = Counter(p["zender"] for p in pl)
         keer.update(z)
         nummers.update(z.keys())
-    return {z: round(min(1, HERHALING * nummers[z] / keer[z]), 2) for z in keer}
+    grens = keer[MAATSTAF] / nummers[MAATSTAF] if jaar >= 2027 and nummers[MAATSTAF] else HERHALING
+    return {z: round(min(1, grens * nummers[z] / keer[z]), 2) for z in keer}
 
 
 def jaar_binnen(plays: list[dict]) -> bool:
