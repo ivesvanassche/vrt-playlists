@@ -17,8 +17,10 @@ Gebruik:  python top2000.py            (bijwerken, of definitief maken als het z
 import argparse
 import datetime
 import json
+import os
 import re
 import statistics
+import subprocess
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -31,8 +33,8 @@ from vrt_playlists import (_GAST, DONE, GENRES, JAREN, TZ, ZENDERS, hoofdartiest
 JAAR = 2026
 AANTAL = 2000
 TOT = datetime.date(JAAR, 12, 31)   # laatste dag die meetelt
-HEROPEND = True                     # True: de lijst blijft voorlopig en wordt bij elke run herberekend, ook al was ze
-                                    # definitief (1/1/2027: er komen nog zenders bij). Op False zetten om ze vast te leggen.
+HEROPEND = False                    # True: de lijst blijft voorlopig en wordt bij elke run herberekend, ook al was ze
+                                    # definitief. Op False wordt ze vastgelegd zodra alles binnen is.
 KERST_MEETELLEN = True              # False: kerstnummers vallen uit de lijst
 MAX_WEETJES = 6
 HERHALING = 5   # zoveel keer mag een zender zijn nummers gemiddeld draaien voor ze minder gaan tellen
@@ -329,12 +331,29 @@ def maak() -> dict:
             "weging": {i["naam"]: weging.get(z, 1) for z, i in ZENDERS.items() if i["op_site"]}, "nummers": uit}
 
 
+def al_vastgelegd_op_github() -> bytes | None:
+    """Werd de lijst vastgelegd terwijl deze run al bezig was? Dan die versie, zodat de run ze niet overschrijft."""
+    if not os.environ.get("GITHUB_ACTIONS"):
+        return None
+    try:
+        subprocess.run(["git", "fetch", "-q", "origin", "main"], check=True)
+        inhoud = subprocess.run(["git", "show", f"FETCH_HEAD:{UIT.as_posix()}"], check=True, capture_output=True).stdout
+        return inhoud if json.loads(inhoud)["definitief"] else None
+    except (subprocess.CalledProcessError, ValueError, KeyError):
+        return None
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--opnieuw", action="store_true", help="ook een definitieve lijst opnieuw berekenen")
     args = ap.parse_args()
     if UIT.exists() and not args.opnieuw and not HEROPEND and json.loads(UIT.read_text(encoding="utf-8"))["definitief"]:
         print(f"Top {AANTAL} van {JAAR} is definitief en blijft zoals ze is.")
+        return
+    vast = None if args.opnieuw or HEROPEND else al_vastgelegd_op_github()
+    if vast:
+        UIT.write_bytes(vast)
+        print(f"Top {AANTAL} van {JAAR} is intussen definitief en wordt overgenomen.")
         return
     d = maak()
     UIT.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

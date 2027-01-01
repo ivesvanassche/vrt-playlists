@@ -21,7 +21,7 @@ jobs:
       - run: pip install requests
       - run: python -u hitlijsten.py
       - name: Commit resultaten
-        if: always()
+        if: ${{ !cancelled() }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"

@@ -29,10 +29,10 @@ jobs:
       - name: Top 2000 berekenen
         run: python -u top2000.py
       - name: Duels van de dag maken
-        if: always()
+        if: ${{ !cancelled() }}
         run: python -u duel.py
       - name: Nieuwe nummers op de site zetten
-        if: always()
+        if: ${{ !cancelled() }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
@@ -51,10 +51,10 @@ jobs:
       - name: Top 2000 bijwerken met de nieuwe jaren
         run: python -u top2000.py
       - name: Duels bijwerken met de nieuwe jaren
-        if: always()
+        if: ${{ !cancelled() }}
         run: python -u duel.py
       - name: Genres en releasejaren op de site zetten
-        if: always()
+        if: ${{ !cancelled() }}
         run: |
           git add data/
           git diff --cached --quiet && exit 0
