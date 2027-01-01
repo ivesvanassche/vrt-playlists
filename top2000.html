@@ -216,8 +216,8 @@ const tel = (a, f) => { const m = new Map(); for (const x of a) for (const k of 
 const gehoord = () => st.laagst ? N.slice(st.laagst - 1) : [];
 
 /* ---------- Grafieken ---------- */
-const balken = (rijen, max = Math.max(1, ...rijen.map(r => r[1]))) => `<div class="rijen">${rijen.map(([l, n]) =>
-  `<span class="lab" title="${esc(l)}">${esc(l)}</span><span class="spoor">${n ? `<i style="width:${n / max * 100}%"></i>` : ""}</span><span class="w${n ? "" : " nul"}">${nf.format(n)}</span>`).join("")}</div>`;
+const balken = (rijen, max = Math.max(1, ...rijen.map(r => r[1])), toonGetal = n => nf.format(n)) => `<div class="rijen">${rijen.map(([l, n]) =>
+  `<span class="lab" title="${esc(l)}">${esc(l)}</span><span class="spoor">${n ? `<i style="width:${n / max * 100}%"></i>` : ""}</span><span class="w${n ? "" : " nul"}">${toonGetal(n)}</span>`).join("")}</div>`;
 const kolommen = (rijen, waarde = false) => {
   const max = Math.max(1, ...rijen.map(r => r[1]));
   return `<div class="kolommen">${rijen.map(([l, n]) => `<span title="${esc(l)}: ${nf.format(n)}">${waarde && n ? nf.format(n) : ""}<i style="height:${n / max * (waarde ? 82 : 100)}%"></i></span>`).join("")}</div>`;
@@ -259,7 +259,7 @@ function teken() {
   $("#standL").textContent = nr === 1 ? "Je bent er: de nummer 1" : `Nog ${nf.format(nr - 1)} te gaan`;
   $("#standR").textContent = nr === 1 ? "" : `Nog ${duur(som(rest, x => x.l))} muziek, nonstop klaar op ${klaar.toLocaleString("nl-BE", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}`;
   $("#nr").textContent = nr; $("#titel").textContent = s.t; $("#artiest").textContent = s.a;
-  $("#meta").textContent = [s.j || "jaar onbekend", ...s.g, klok(s.l), `${s.n} keer gedraaid`, s.hart ? "♥ in je gelikete nummers" : ""].filter(Boolean).join(" · ");
+  $("#meta").textContent = [s.j || "jaar onbekend", ...s.g, klok(s.l), ...keer(s), s.hart ? "♥ in je gelikete nummers" : ""].filter(Boolean).join(" · ");
   $("#zoek").href = s.sp ? `spotify:track:${s.sp}` : `spotify:search:${encodeURIComponent(`${s.h} ${s.t}`)}`;
   const net = []; for (let i = nr + 1; i <= Math.min(TOTAAL, nr + 5); i++) net.push(i);
   $("#kaarten").innerHTML = tussenstand(nr) +
@@ -270,9 +270,13 @@ function teken() {
     <section class="kaart"><h2>Net gehoord</h2>${net.length ? `<ol class="lijst">${net.map(rij).join("")}</ol>` : `<p class="meta">Dit is het eerste nummer.</p>`}</section>`;
 }
 
+/* Alle zenders gelijk getrokken: p = gewogen score, weging = hoeveel één keer gedraaid telt per zender. Zonder weging telt elke keer als 1. */
+const punten = n => n.toLocaleString("nl-BE", { maximumFractionDigits: 2 });
+const keer = s => [`${s.n} keer gedraaid`, ...(D.weging && s.p != null ? [`score ${punten(s.p)}`] : [])];
+
 /* ---------- Lijst ---------- */
 const kaal = s => String(s).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-const rij = nr => { const s = song(nr); return `<li class="${nr === st.pos ? "actief" : ""}"><button data-nr="${nr}"><span class="p">${nr}</span><span><b>${esc(s.t)}</b><br><small>${esc(s.a)}${s.j ? ` · ${s.j}` : ""}</small></span><span class="n">${s.n} keer</span></button></li>`; };
+const rij = nr => { const s = song(nr); return `<li class="${nr === st.pos ? "actief" : ""}"><button data-nr="${nr}"><span class="p">${nr}</span><span><b>${esc(s.t)}</b><br><small>${esc(s.a)}${s.j ? ` · ${s.j}` : ""}</small></span><span class="n">${s.n} keer${D.weging && s.p != null ? `<br><small>score ${punten(s.p)}</small>` : ""}</span></button></li>`; };
 function tekenLijst() {
   const alles = $("#alles").checked, q = kaal($("#q").value.trim()), uit = [];
   for (let nr = TOTAAL; nr >= (alles ? 1 : st.laagst || TOTAAL + 1); nr--) {
@@ -293,13 +297,13 @@ function tekenStats() {
   const deca = []; if (jaren.length) for (let d = Math.floor(jaren[0] / 10) * 10; d <= 2020; d += 10) deca.push([`${d}`, L.filter(s => s.j >= d && s.j < d + 10).length]);
   const uren = Array.from({ length: 24 }, (_, u) => [`${u} tot ${u + 1} uur`, som(L, s => s.u[u])]);
   const beste = (f, lijst = L) => lijst.reduce((a, b) => f(b) > f(a) ? b : a, lijst[0]);
-  const metJaar = L.filter(s => s.j), keer = som(L, s => s.n);
+  const metJaar = L.filter(s => s.j), totaal = som(L, s => s.n);
   const eentje = L.filter(s => s.z.filter(Boolean).length === 1).length, elke = L.filter(s => s.z.every(Boolean)).length;
   const zen = D.zenders.map((z, i) => [z, som(L, s => s.z[i])]).sort((a, b) => b[1] - a[1]);
   $("#statsIn").innerHTML = `
     <div class="tegels">
       <div class="tegel"><span>Nummers</span><b>${nf.format(L.length)}</b></div>
-      <div class="tegel"><span>Keer gedraaid</span><b>${nf.format(keer)}</b></div>
+      <div class="tegel"><span>Keer gedraaid</span><b>${nf.format(totaal)}</b></div>
       <div class="tegel"><span>Verschillende artiesten</span><b>${nf.format(new Set(L.map(s => s.h)).size)}</b></div>
       <div class="tegel"><span>Middelste releasejaar</span><b>${jaren[jaren.length >> 1] || "?"}</b></div>
       <div class="tegel"><span>In je gelikete nummers</span><b>${nf.format(L.filter(s => s.hart).length)}</b></div>
@@ -312,6 +316,7 @@ function tekenStats() {
       <section class="kaart"><h2>Artiesten met de meeste nummers</h2>${balken(tel(L, s => s.h).slice(0, 10))}</section>
       <section class="kaart"><h2>Genres <small>volgens Deezer</small></h2>${balken(tel(L, s => s.g).slice(0, 10))}</section>
       <section class="kaart"><h2>Keer gedraaid per zender</h2>${balken(zen)}</section>
+      ${D.weging ? `<section class="kaart"><h2>Hoe zwaar één keer gedraaid telt</h2>${balken(Object.entries(D.weging).sort((a, b) => b[1] - a[1]), undefined, punten)}<p class="meta">Zenders die hun nummers vaak herhalen, tellen per keer minder. Zo bepaalt geen enkele zender alleen de top.</p></section>` : ""}
       <section class="kaart"><h2>Jaren met de meeste nummers</h2>${balken(tel(L, s => s.j && String(s.j)).slice(0, 8))}</section>
       <section class="kaart breed"><h2>Records</h2><dl class="records">
         ${metJaar.length ? `<div><dt>Oudste nummer</dt><dd>${naam(beste(s => -s.j, metJaar))}, uit ${jaren[0]}</dd></div>` : ""}
@@ -534,7 +539,7 @@ $("#meer").onclick = () => { toon += 300; tekenLijst(); };
 document.addEventListener("click", e => { const b = e.target.closest("[data-nr]"); if (b) { bekijk(+b.dataset.nr); } });
 function bekijk(nr) {   // een nummer uit de lijst nalezen zonder het aftellen te verplaatsen
   const s = song(nr);
-  dialoog(`<h2>${nr}. ${esc(s.t)}</h2><p><b>${esc(s.a)}</b><br><span class="meta">${[s.j || "jaar onbekend", ...s.g, klok(s.l), `${s.n} keer gedraaid`].map(esc).join(" · ")}</span></p>
+  dialoog(`<h2>${nr}. ${esc(s.t)}</h2><p><b>${esc(s.a)}</b><br><span class="meta">${[s.j || "jaar onbekend", ...s.g, klok(s.l), ...keer(s)].map(esc).join(" · ")}</span></p>
     <ul class="weetjes">${s.w.map(w => `<li>${esc(w)}</li>`).join("")}</ul><br>
     <div class="knoppen"><button class="knop hoofd" id="dGa">Aftellen vanaf hier</button><button class="knop" id="dDicht">Sluiten</button></div>`);
   $("#dDicht").onclick = () => $("#dlg").close();
@@ -551,7 +556,7 @@ fetch(`data/top2000-${JAAR}.json`, { cache: "no-cache" }).then(r => { if (!r.ok)
   const b = lsJson(STAND, null); if (b && b.pos >= 0 && b.pos <= TOTAAL) st = b;
   $("#jaar").textContent = JAAR; $("#laden").hidden = true;
   if (!D.definitief) { $("#voorlopig").hidden = false; $("#voorlopig").textContent = D.heropend ? "Nog niet definitief: de lijst is heropend omdat er extra zenders bij komen. Ze wordt herberekend en pas vastgelegd als alles is aangevuld, dus plaatsen verschuiven nog." : `Voorlopige lijst: ze verandert nog elke dag en wordt definitief zodra de laatste playlists van ${JAAR} binnen zijn. Rondkijken kan al, maar plaatsen kunnen nog verschuiven.`; }
-  $("#foot").textContent = `Volgorde: vaakst gedraaid op ${D.zenders.join(", ")} van ${datum(D.van)} tot en met ${datum(D.tot)}. Bij een gelijke stand staat het oudste nummer hoger. Releasejaren van MusicBrainz, hitlijsten van hitnoteringen.be.`;
+  $("#foot").textContent = `Volgorde: vaakst gedraaid op ${D.zenders.join(", ")} van ${datum(D.van)} tot en met ${datum(D.tot)}.${D.weging ? " Zenders die veel herhalen, tellen per keer minder zwaar." : ""} Bij een gelijke stand staat het oudste nummer hoger. Releasejaren van MusicBrainz, hitlijsten van hitnoteringen.be.`;
   indexeer(); kiesTab("tellen"); naLogin();
 }).catch(() => { $("#laden").textContent = "De Top 2000 kon niet geladen worden. Herlaad de pagina om het opnieuw te proberen."; });
 </script>
