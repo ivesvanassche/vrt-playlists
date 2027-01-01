@@ -8,6 +8,8 @@ door dagelijks op te halen groeit hier een volledig archief.
 
 - `vrt_playlists.py`: haalt per zender en per dag de programma's op, en per programma de playlist.
 - `queries/`: de vragen die VRT MAX zelf aan de VRT-dienst stelt.
+- `dpg.py`: haalt de nummers van Willy op (DPG Media). Die lijst gaat jaren terug: een nieuwe zender wordt
+  bij de eerste run vanzelf aangevuld vanaf 25 november 2026.
 - `data/plays.csv`: elk gedraaid nummer (zender, datum, uur, programma, artiest, titel).
 - `data/songs.csv`: per nummer hoeveel keer het gedraaid is, eerste en laatste keer.
 - `data/site.json`: compacte versie voor de website.
@@ -23,7 +25,7 @@ door dagelijks op te halen groeit hier een volledig archief.
 ## Zenders
 
 Standaard worden alle VRT-zenders opgehaald: Radio 1, Studio Brussel, MNM, Radio 2, Klara,
-De Tijdloze en Radio Bene. Bovenaan `vrt_playlists.py` staat per zender:
+De Tijdloze en Radio Bene, plus Willy. Bovenaan `vrt_playlists.py` staat per zender:
 - `"actief"`: ophalen en bewaren in `plays.csv` en `songs.csv`.
 - `"op_site"`: tonen op de website. Klara staat op `False`: wel bewaard, niet getoond.
 

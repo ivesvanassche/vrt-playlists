@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Haalt de playlists van de VRT-radiozenders op via de gids van VRT MAX.
+"""Haalt de playlists van de VRT-radiozenders op via de gids van VRT MAX, en die van Willy (zie dpg.py).
 
 Werking:
   1. Per zender en per dag de programmagids opvragen
@@ -30,6 +30,7 @@ from zoneinfo import ZoneInfo
 
 import requests
 
+import dpg
 from genres import Genres
 from jaren import Jaren
 
@@ -43,6 +44,8 @@ ZENDERS = {
     "klara":                 {"naam": "Klara",          "actief": True, "op_site": False},
     "tijdloze":              {"naam": "De Tijdloze",    "actief": True, "op_site": True},
     "radio-bene":            {"naam": "Radio Bene",     "actief": True, "op_site": True},
+    # Geen VRT maar DPG Media, zie dpg.py. Nieuwe zenders onderaan: duel.html bewaart het volgnummer van de zender.
+    "willy":                 {"naam": "Willy",          "actief": True, "op_site": True, "dpg": ("api.willy.radio", "willy_be")},
 }
 
 API = "https://www.vrt.be/vrtnu-api/graphql/public/v1"
@@ -368,6 +371,29 @@ def vul_jaren(plays: list[dict], max_nieuw: int = JAREN_PER_RUN) -> None:
         print(f"Releasejaren ophalen lukte niet ({type(e).__name__}); volgende keer opnieuw.")
 
 
+def haal_dpg(zender: str, plays: list[dict]) -> int:
+    """Nieuwe nummers van een DPG-zender toevoegen aan plays; geeft het aantal terug. De eerste keer: alles vanaf het begin."""
+    eigen = [p["start"] for p in plays if p["zender"] == zender]
+    vanaf = dpg.moment(max(eigen)) - datetime.timedelta(days=1) if eigen else dpg.BEGIN
+    bekend, schrijf, nieuw = set(eigen), dpg.Schrijfwijze(plays, vergelijkbaar, sleutel, {z for z, i in ZENDERS.items() if "dpg" in i}), 0
+    for d, t in dpg.haal(*ZENDERS[zender]["dpg"], vanaf):
+        artiest, titel = schrijf.nummer(schone_tekst((t.get("artist") or {}).get("name") or ""), schone_titel(t.get("title") or ""))
+        start = dpg.iso(d)
+        if not artiest or not titel or start in bekend:
+            continue
+        bekend.add(start)
+        duur = t.get("duration")
+        eind = dpg.iso(d + datetime.timedelta(seconds=duur)) if isinstance(duur, (int, float)) and duur > 0 else ""
+        plays.append({
+            "zender": zender, "datum": lokaal(start, "%Y-%m-%d"), "programma": ZENDERS[zender]["naam"],
+            "tijd": lokaal(start, "%H:%M"), "start": start, "eind": eind,
+            "artiest": artiest, "titel": titel, "aflevering": "",
+        })
+        nieuw += 1
+    print(f"  vanaf {vanaf.astimezone(TZ):%Y-%m-%d %H:%M}: {nieuw} nieuwe nummers")
+    return nieuw
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dagen", type=int, default=DAGEN_TERUG, help="hoeveel dagen terug (VRT toont er 7)")
@@ -404,6 +430,16 @@ def main() -> int:
         if not z["actief"]:
             continue
         print(f"\n=== {z['naam']} ===")
+        if "dpg" in z:
+            try:
+                nieuw_totaal += haal_dpg(zender, plays)
+                gelukt += 1
+                # alles tot nu is binnen: de voorbije dagen zijn volledig
+                done[zender] = [(vandaag - datetime.timedelta(days=i)).isoformat() for i in range(args.dagen + 7, 0, -1)]
+            except Exception as e:   # een probleem bij DPG mag de VRT-zenders niet tegenhouden
+                print(f"  mislukt, volgende run opnieuw: {e}")
+                fouten += 1
+            continue
         klaar = set(done.get(zender, []))
         for terug in range(args.dagen, -1, -1):
             datum = (vandaag - datetime.timedelta(days=terug)).isoformat()

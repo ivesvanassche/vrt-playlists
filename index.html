@@ -220,7 +220,7 @@ footer #foot { flex-basis: 100%; }
 <div class="wrap">
   <header class="masthead">
     <h1>Gedraaid</h1>
-    <span class="onair">Playlists van de VRT-radio</span>
+    <span class="onair">Playlists van de VRT-radio en Willy</span>
     <a class="topknop" href="top2000.html">🏆 Top 2000</a>
     <a class="topknop" href="duel.html">⚔️ Duel</a>
     <button class="synk-knop" id="syncKnop" aria-expanded="false" aria-controls="syncPaneel">⇄ Vinkjes delen</button>
@@ -865,7 +865,7 @@ fetch(`data/site.json?t=${Date.now()}`)
     const P = D.plays;
     $("#sub").textContent = `${nf.format(D.songs.length)} verschillende nummers, samen ${nf.format(P.s.length)} keer gedraaid tussen ${dag(P.t[0])} en ${dag(P.t[P.t.length - 1])}.`;
     if (token) { syncStatus("Vinkjes ophalen…"); sync(); } else syncStatus("Je vinkjes worden alleen in deze browser bewaard. Koppel je GitHub-sleutel om ze op al je toestellen te zien.");
-    $("#foot").textContent = `Bron: de playlists op VRT MAX. Bijgewerkt op ${new Date(D.generated).toLocaleString("nl-BE", { timeZone: TZ, dateStyle: "long", timeStyle: "short" })}.`;
+    $("#foot").textContent = `Bron: de playlists op VRT MAX en van Willy. Bijgewerkt op ${new Date(D.generated).toLocaleString("nl-BE", { timeZone: TZ, dateStyle: "long", timeStyle: "short" })}.`;
     render();
     spStart();
   })
@@ -1119,7 +1119,7 @@ async function spUitvoeren({ naam, nummers, duur }) {
     }
     if (!uris.length) throw new Error("niets");
     spVoortgang("Playlist aanmaken…");
-    const pl = await sp("POST", "/me/playlists", { name: naam.slice(0, 100), public: false, description: "Gemaakt met Gedraaid, de playlists van de VRT-radio." });
+    const pl = await sp("POST", "/me/playlists", { name: naam.slice(0, 100), public: false, description: "Gemaakt met Gedraaid, de playlists van de VRT-radio en Willy." });
     for (let i = 0; i < uris.length; i += 100) {
       spVoortgang(`Nummers toevoegen: ${Math.min(i + 100, uris.length)} van ${uris.length}…`);
       await sp("POST", `/playlists/${pl.id}/items`, { uris: uris.slice(i, i + 100) });
@@ -1234,7 +1234,7 @@ async function spLikes() {
     });
     if (nieuw) { bewaarStore(); planSync(); render(); }
     spBody().innerHTML = `
-      <p class="sp-ok">✓ Je hebt ${nf.format(likes.length)} gelikete nummers in Spotify. Daarvan werden er ${nf.format(gevonden)} gedraaid op de VRT-radio.</p>
+      <p class="sp-ok">✓ Je hebt ${nf.format(likes.length)} gelikete nummers in Spotify. Daarvan werden er ${nf.format(gevonden)} gedraaid op de radio.</p>
       <p class="sp-uitleg">${nieuw ? `${nf.format(nieuw)} ${nieuw === 1 ? "nummer kreeg" : "nummers kregen"} een hartje.` : "Alle hartjes stonden al goed."}
         Hartjes die je zelf zette, blijven staan. Kies bij <b>Gelikete nummers</b> voor "♥ Geliket" om ze te zien.</p>
       <div class="sp-acties"><button class="sp-hoofd" id="spKlaar">Sluiten</button></div>`;
@@ -1425,7 +1425,7 @@ function renderHit() {
     if (q) rows = rows.filter(r => fold(r.art + " " + r.tit).includes(q));
     view = { rows, shown: 0, max: 1 };
     const nG = rows.filter(r => r.s >= 0).length;
-    $("#fCount").textContent = `${nf.format(rows.length)} nummers, ${nf.format(nG)} daarvan gedraaid op de VRT-radio`;
+    $("#fCount").textContent = `${nf.format(rows.length)} nummers, ${nf.format(nG)} daarvan gedraaid op de radio`;
     $("#status").hidden = rows.length > 0; $("#status").textContent = "Geen nummers in deze lijst die aan je zoekopdracht voldoen.";
     showMore();
   }).catch(() => { if (vraag === hitVraag) $("#status").textContent = "Deze hitlijst kon niet geladen worden."; });
@@ -1440,7 +1440,7 @@ function hitRijHtml(r) {
   const sp = r.sp ? `<a class="sp" href="spotify:track:${esc(r.sp)}" title="Open ${esc(r.tit)} in de Spotify-app">♫ Spotify</a>` : spotify(r.art, r.tit);
   return `<li class="row hitrij"${r.s >= 0 ? ` data-song="${r.s}" data-row="${r.s}"` : ""}>
     <span class="rank big">${r.pos}</span>
-    <span class="plays big">${g ? `<b>${nf.format(g)}<small>keer</small></b>` : `<b class="leeg" title="Niet gedraaid op de VRT-radio sinds Gedraaid bijhoudt">–</b>`}</span>
+    <span class="plays big">${g ? `<b>${nf.format(g)}<small>keer</small></b>` : `<b class="leeg" title="Niet gedraaid op de radio sinds Gedraaid bijhoudt">–</b>`}</span>
     <span><span class="name">${esc(r.tit)}</span><br><span class="by">${esc(r.art)}</span><span class="pl">${r.s >= 0 ? hartKnop(r.s) : ""}${sp}</span></span>
     <span class="when">${bew}<br>${r.st ? `hoogste ${r.st[0]} · ` : ""}${n} ${eenheid(l, n)}</span>
   </li>`;
