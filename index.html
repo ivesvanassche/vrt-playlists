@@ -261,6 +261,12 @@ footer #foot { flex-basis: 100%; }
           <option value="24">Nieuw in de laatste 24 uur (uit dit jaar of onbekend)</option>
         </select>
       </label>
+      <label id="fSorteerWrap" title="Score: op een zender die zijn nummers vaak herhaalt, telt een keer minder mee">Sorteren op
+        <select id="fSorteer">
+          <option value="n">Keer gedraaid</option>
+          <option value="score">Score</option>
+        </select>
+      </label>
       <label id="fHitWrap" hidden>Hitlijst <select id="fHit"></select></label>
       <label>Periode
         <select id="fPeriode"></select>
@@ -331,6 +337,9 @@ const TZ = "Europe/Brussels";
 const state = { view: "songs", q: "", zender: "", prog: "", periode: "30", van: "", tot: "", pl: "", genre: "", jaar: "", nieuw: "", hit: "", hl: "0", hle: "" };
 const KEY = "gedraaid-v1";
 let D = null;              // site.json
+const SORTEER_KEY = "gedraaid-sorteer";
+let sorteer = "n";         // "n" = keer gedraaid, "score" = gewogen per zender
+try { if (localStorage.getItem(SORTEER_KEY) === "score") sorteer = "score"; } catch {}
 let store = laadStore();
 function laadStore() {
   let s; try { s = JSON.parse(localStorage.getItem(KEY)); } catch {}
@@ -577,6 +586,22 @@ function gefilterd() {
   return idx;
 }
 
+/* Score: zelfde regel als de Top 2000 (weeg_zenders in top2000.py). Draait een zender elk nummer gemiddeld meer dan
+   HERHALING keer, dan telt een keer als HERHALING / dat gemiddelde. Gemeten over de laatste WEEG_DAGEN dagen, even lang
+   als de Top 2000 van 2026, zodat de gewichten niet verschuiven naarmate het archief groeit. */
+const HERHALING = 5, WEEG_DAGEN = 37;
+let _weging = null;
+function weging() {
+  if (_weging) return _weging;
+  const P = D.plays, grens = P.t[P.t.length - 1] - WEEG_DAGEN * 1440, n = D.zenders.map(() => 0), nummers = D.zenders.map(() => new Set());
+  for (let i = P.s.length - 1; i >= 0 && P.t[i] > grens; i--) { n[P.z[i]]++; nummers[P.z[i]].add(P.s[i]); }
+  return _weging = n.map((x, z) => x ? Math.round(Math.min(1, HERHALING * nummers[z].size / x) * 100) / 100 : 1);
+}
+const fmtScore = new Intl.NumberFormat("nl-BE", { maximumFractionDigits: 1 });
+const waarde = r => sorteer === "score" ? r.p : r.n;
+const opVolgorde = (a, b) => waarde(b) - waarde(a) || b.n - a.n || b.last - a.last;
+const rondScore = rows => { for (const r of rows) r.p = Math.round(r.p * 100) / 100; return rows; };
+
 /* Een nummer is "klaar" als het aangevinkt is voor elke zender waarop het (binnen je filters) gedraaid werd */
 const plKlaar = r => inPl(r.s);
 // spotify: opent de Spotify-app (desktop of gsm) in plaats van de webspeler
@@ -595,7 +620,8 @@ function plKnoppen(s, extra = "") {
 function render() {
   $(".filters").classList.toggle("hitmode", state.view === "hit");
   if (state.view === "hit") { renderHit(); return; }
-  const P = D.plays, idx = gefilterd();
+  const P = D.plays, idx = gefilterd(), w = weging();
+  $("#fSorteerWrap").hidden = state.view === "log";
   $("#vanWrap").hidden = $("#totWrap").hidden = state.periode !== "custom";
   $("#fReset").hidden = !(state.q || state.zender || state.prog || state.pl || state.genre || state.jaar || state.nieuw || state.hit || state.periode !== "30");
   $("#fPl").parentElement.hidden = state.view !== "songs";
@@ -605,24 +631,24 @@ function render() {
     const m = new Map();
     for (const i of idx) {
       const s = P.s[i]; let a = m.get(s);
-      if (!a) m.set(s, a = { s, n: 0, last: 0, z: new Set() });
-      a.n++; a.z.add(P.z[i]); if (P.t[i] > a.last) a.last = P.t[i];
+      if (!a) m.set(s, a = { s, n: 0, p: 0, last: 0, z: new Set() });
+      a.n++; a.p += w[P.z[i]]; a.z.add(P.z[i]); if (P.t[i] > a.last) a.last = P.t[i];
     }
-    rows = [...m.values()];
+    rows = rondScore([...m.values()]);
     if (state.pl) rows = rows.filter(r => (state.pl === "done") === plKlaar(r));
-    rows.sort((a, b) => b.n - a.n || b.last - a.last);
+    rows.sort(opVolgorde);
   } else if (state.view === "artists") {
     const m = new Map();
     for (const i of idx) {
       const art = D.songs[P.s[i]][0], k = fold(art); let a = m.get(k);
-      if (!a) m.set(k, a = { artiest: art, n: 0, songs: new Set(), last: 0 });
-      a.n++; a.songs.add(P.s[i]); if (P.t[i] > a.last) a.last = P.t[i];
+      if (!a) m.set(k, a = { artiest: art, n: 0, p: 0, songs: new Set(), last: 0 });
+      a.n++; a.p += w[P.z[i]]; a.songs.add(P.s[i]); if (P.t[i] > a.last) a.last = P.t[i];
     }
-    rows = [...m.values()].sort((a, b) => b.n - a.n || b.last - a.last);
+    rows = rondScore([...m.values()]).sort(opVolgorde);
   } else {
     rows = idx.slice().reverse();
   }
-  const max = rows.length && state.view !== "log" ? rows[0].n : 1;
+  const max = rows.length && state.view !== "log" ? waarde(rows[0]) : 1;
   view = { rows, shown: 0, max };
 
   const wat = state.view === "songs" ? "nummers" : state.view === "artists" ? "artiesten" : "keer gedraaid";
@@ -647,24 +673,29 @@ function showMore() {
 
 function meter(n) { return `<span class="meter"><i style="width:${Math.max(2, n / view.max * 100)}%"></i></span>`; }
 
+const aantalHtml = r => sorteer === "score"
+  ? `<span class="plays big"><b>${fmtScore.format(r.p)}<small>score</small></b>${meter(r.p)}</span>`
+  : `<span class="plays big"><b>${nf.format(r.n)}<small>keer</small></b>${meter(r.n)}</span>`;
+const laatstHtml = r => `<span class="when">${sorteer === "score" ? `${keer(r.n)} gedraaid<br>` : ""}laatst ${esc(dag(r.last))}</span>`;
+
 function rowHtml(r, i) {
   const P = D.plays;
   if (state.view === "songs") {
     const [art, tit] = D.songs[r.s];
     return `<li class="row" data-song="${r.s}" data-row="${r.s}">
       <span class="rank big">${i + 1}</span>
-      <span class="plays big"><b>${nf.format(r.n)}<small>keer</small></b>${meter(r.n)}</span>
+      ${aantalHtml(r)}
       <span><span class="name">${esc(tit)}</span><br><span class="by">${esc(art)}</span>${genreTekst(r.s)}${plKnoppen(r.s, spotify(art, tit) + hitBadges(r.s))}</span>
-      <span class="when">laatst ${esc(dag(r.last))}</span>
+      ${laatstHtml(r)}
     </li>`;
   }
   if (state.view === "hit") return hitRijHtml(r);
   if (state.view === "artists") {
     return `<li class="row" data-artist="${esc(r.artiest)}">
       <span class="rank big">${i + 1}</span>
-      <span class="plays big"><b>${nf.format(r.n)}<small>keer</small></b>${meter(r.n)}</span>
+      ${aantalHtml(r)}
       <span><span class="name">${esc(r.artiest)}</span><br><span class="by">${r.songs.size} ${r.songs.size === 1 ? "nummer" : "verschillende nummers"}</span></span>
-      <span class="when">laatst ${esc(dag(r.last))}</span>
+      ${laatstHtml(r)}
     </li>`;
   }
   const [art, tit] = D.songs[P.s[r]];
@@ -706,6 +737,7 @@ function openSong(s) {
   $("#dlgBody").innerHTML = `
     <div class="facts">
       <div><b>${nf.format(alle.length)}</b><span>keer gedraaid in totaal</span></div>
+      <div><b>${fmtScore.format(alle.reduce((t, i) => t + weging()[P.z[i]], 0))}</b><span>score in totaal</span></div>
       <div><b>${nf.format(nFilter)}</b><span>binnen je filters</span></div>
       <div><b>${esc(dag(P.t[alle[0]]))}</b><span>eerst gedraaid</span></div>
       <div><b>${esc(dag(P.t[alle[alle.length - 1]]))}</b><span>laatst gedraaid</span></div>
@@ -721,7 +753,7 @@ function openSong(s) {
       <div class="months">${maanden.map(k => `<div style="height:${(perM[k] || 0) / maxM * 100}%" title="${esc(maandLabel(k))}: ${keer(perM[k] || 0)}"></div>`).join("")}</div>
       <div class="months-axis"><span>${esc(maandLabel(maanden[0]))}</span><span>${esc(maandLabel(maanden[maanden.length - 1]))}</span></div></div>` : ""}
     <div><h3>Per zender</h3><div class="split">${Object.entries(perZ).sort((a, b) => b[1] - a[1]).map(([z, n]) =>
-      `<span>${esc(D.zenders[z][1])}, ${keer(n)}</span><span></span>`).join("")}</div></div>
+      `<span>${esc(D.zenders[z][1])}, ${keer(n)}${weging()[z] < 1 ? ` (telt voor ${fmtScore.format(n * weging()[z])} in de score)` : ""}</span><span></span>`).join("")}</div></div>
     <div><h3>Per programma</h3><div class="split">${split(perP, k => D.programmas[k])}</div></div>
     <div><h3>Alle keren gedraaid</h3>
       <table>${alle.slice(-300).reverse().map(i => `<tr><td>${esc(dag(P.t[i]))} ${uur(P.t[i])}</td><td>${esc(D.programmas[P.p[i]])}</td><td class="muted">${esc(D.zenders[P.z[i]][1])}</td></tr>`).join("")}</table>
@@ -746,6 +778,8 @@ $("#fJaar").onchange = e => { state.jaar = e.target.value; render(); };
 $("#fPeriode").onchange = e => { state.periode = e.target.value; render(); };
 $("#fPl").onchange = e => { state.pl = e.target.value; render(); };
 $("#fNieuw").onchange = e => { state.nieuw = e.target.value; render(); };
+$("#fSorteer").value = sorteer;
+$("#fSorteer").onchange = e => { sorteer = e.target.value; lsSet(SORTEER_KEY, sorteer); render(); };
 $("#fHit").onchange = e => { state.hit = e.target.value; render(); };
 $("#hlLijst").onchange = e => { state.hl = e.target.value; state.hle = ""; render(); };
 $("#hlEditie").onchange = e => { state.hle = e.target.value; render(); };

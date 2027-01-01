@@ -36,6 +36,9 @@ Met de knop "♥ Hartjes ophalen uit Spotify" leest de site je gelikete nummers 
 en zet ze een hartje bij elk nummer dat erbij staat. Hartjes die je zelf aanklikt, blijven staan.
 Met de filter "Gelikete nummers" zie je alleen de nummers met of zonder hartje.
 
+Met "Sorteren op" kies je tussen keer gedraaid en score. De score volgt dezelfde regel als de Top 2000: op een zender die zijn
+nummers vaak herhaalt, telt een keer minder mee. De gewichten worden gemeten over de laatste 37 dagen.
+
 Delen tussen toestellen: klik bovenaan de site op "Vinkjes delen" en koppel een GitHub-sleutel (fine-grained token met
 alleen "Contents: Read and write" op deze repo). De hartjes staan dan in `mijn/playlist.json`
 en elke pc of gsm die gekoppeld is, ziet dezelfde hartjes. Zonder sleutel blijven ze in de browser.
