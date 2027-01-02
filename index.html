@@ -62,6 +62,8 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 "
   display: flex; flex-wrap: wrap; gap: .6rem .9rem; align-items: center;
   padding: 1.1rem 0 .9rem; margin-top: 1.5rem; border-bottom: 1px solid var(--line);
 }
+.versie { margin-top: 1rem; }
+.versie[hidden] { display: none; }
 .seg { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
 .seg button { font: 600 .92rem/1 "Instrument Sans", sans-serif; color: var(--muted); background: none; border: 0; border-radius: 999px; padding: .55rem .95rem; cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
@@ -235,6 +237,10 @@ footer #foot { flex-basis: 100%; }
     <button id="ontkoppel" hidden>Ontkoppelen</button>
   </div>
   <p id="sub">Gegevens laden…</p>
+  <div class="seg versie" role="group" aria-label="Versie" id="versie" hidden>
+    <button data-versie="" aria-pressed="true">Alle zenders</button>
+    <button data-versie="alt" aria-pressed="false" title="Enkel Radio 1, Studio Brussel, Willy en Willy Class X">Alternatief</button>
+  </div>
 
   <div class="controls">
     <div class="seg" role="group" aria-label="Weergave">
@@ -341,6 +347,11 @@ let D = null;              // site.json
 const SORTEER_KEY = "gedraaid-sorteer";
 let sorteer = "n";         // "n" = keer gedraaid, "score" = gewogen per zender
 try { if (localStorage.getItem(SORTEER_KEY) === "score") sorteer = "score"; } catch {}
+/* Alternatieve versie: heel Gedraaid met enkel deze zenders (zelfde als ALTERNATIEF in top100.py) */
+const ALT_ZENDERS = ["radio1", "studio-brussel", "willy", "willy-class-x"], ALT_HITLIJSTEN = ["Radio 1", "Studio Brussel", "Willy"];
+const VERSIE_KEY = "gedraaid-versie";
+let alt = location.hash === "#alternatief", allePlays = null;
+try { if (alt) localStorage.setItem(VERSIE_KEY, "alt"); else alt = localStorage.getItem(VERSIE_KEY) === "alt"; } catch {}
 let store = laadStore();
 function laadStore() {
   let s; try { s = JSON.parse(localStorage.getItem(KEY)); } catch {}
@@ -740,8 +751,8 @@ function openSong(s) {
       <div><b>${nf.format(alle.length)}</b><span>keer gedraaid in totaal</span></div>
       <div><b>${fmtScore.format(alle.reduce((t, i) => t + weging()[P.z[i]], 0))}</b><span>score in totaal</span></div>
       <div><b>${nf.format(nFilter)}</b><span>binnen je filters</span></div>
-      <div><b>${esc(dag(P.t[alle[0]]))}</b><span>eerst gedraaid</span></div>
-      <div><b>${esc(dag(P.t[alle[alle.length - 1]]))}</b><span>laatst gedraaid</span></div>
+      <div><b>${alle.length ? esc(dag(P.t[alle[0]])) : "–"}</b><span>eerst gedraaid</span></div>
+      <div><b>${alle.length ? esc(dag(P.t[alle[alle.length - 1]])) : "–"}</b><span>laatst gedraaid</span></div>
     </div>
     <div class="links">
       ${hartKnop(s)}
@@ -871,6 +882,36 @@ $("#ontkoppel").onclick = () => {
 // Terug naar dit tabblad (bv. na werken op de andere pc): vinkjes opnieuw ophalen
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") sync(); });
 
+/* ---------- Versie: alle zenders of alternatief ---------- */
+// Vervangt D.plays door de plays van de gekozen zenders; al de rest (aantallen, score, nieuw, export) rekent daarop verder.
+function kiesVersie() {
+  const mag = D.zenders.map(([slug]) => !alt || ALT_ZENDERS.includes(slug)), A = allePlays;
+  if (alt) {
+    const idx = []; A.z.forEach((z, i) => { if (mag[z]) idx.push(i); });
+    D.plays = Object.fromEntries(Object.entries(A).map(([k, v]) => [k, idx.map(i => v[i])]));
+  } else D.plays = A;
+  if (!D.plays.s.length) { alt = false; D.plays = A; mag.fill(true); }
+  _eerste = _weging = _keer = null;
+  document.querySelectorAll("[data-versie]").forEach(b => b.setAttribute("aria-pressed", (b.dataset.versie === "alt") === alt));
+  const P = D.plays, progs = new Set(P.p), nummers = new Set(P.s).size;
+  if (state.zender !== "" && !mag[+state.zender]) state.zender = "";
+  if (state.prog !== "" && !progs.has(+state.prog)) state.prog = "";
+  $("#fZender").innerHTML = `<option value="">${alt ? "Alle vier" : "Alle zenders"}</option>` + D.zenders.map(([, n], i) => mag[i] ? `<option value="${i}">${esc(n)}</option>` : "").join("");
+  $("#fProg").innerHTML = `<option value="">Alle programma's</option>` +
+    D.programmas.map((p, i) => [p, i]).filter(x => progs.has(x[1])).sort((a, b) => a[0].localeCompare(b[0], "nl")).map(([p, i]) => `<option value="${i}">${esc(p)}</option>`).join("");
+  $("#fZender").value = state.zender; $("#fProg").value = state.prog;
+  vulPeriodes();
+  if (!$("#fPeriode").value) $("#fPeriode").value = state.periode = "30";
+  vulHitlijsten();
+  $("#sub").textContent = `${nf.format(nummers)} verschillende nummers, samen ${nf.format(P.s.length)} keer gedraaid${alt ? " op Radio 1, Studio Brussel, Willy en Willy Class X" : ""} tussen ${dag(P.t[0])} en ${dag(P.t[P.t.length - 1])}.`;
+}
+document.querySelectorAll("[data-versie]").forEach(b => b.onclick = () => {
+  const nieuw = b.dataset.versie === "alt"; if (nieuw === alt) return;
+  alt = nieuw; lsSet(VERSIE_KEY, alt ? "alt" : null);
+  if (location.hash === "#alternatief") history.replaceState(null, "", location.pathname);
+  kiesVersie(); render();
+});
+
 /* ---------- Start ---------- */
 fetch(`data/site.json?t=${Date.now()}`)
   .then(r => r.ok ? r.json() : Promise.reject())
@@ -892,13 +933,9 @@ fetch(`data/site.json?t=${Date.now()}`)
     $("#fJaar").innerHTML = `<option value="">Alle jaren</option>` + jaren.map(j => `<option value="${j}">${j}</option>`).join("") +
       (jaren.length ? `<option value="-1">Onbekend</option>` : "");
     $("#fJaar").parentElement.hidden = !jaren.length;
-    $("#fZender").innerHTML = `<option value="">Alle zenders</option>` + D.zenders.map(([, n], i) => `<option value="${i}">${esc(n)}</option>`).join("");
-    $("#fProg").innerHTML = `<option value="">Alle programma's</option>` +
-      D.programmas.map((p, i) => [p, i]).sort((a, b) => a[0].localeCompare(b[0], "nl")).map(([p, i]) => `<option value="${i}">${esc(p)}</option>`).join("");
-    vulPeriodes();
-    vulHitlijsten();
-    const P = D.plays;
-    $("#sub").textContent = `${nf.format(D.songs.length)} verschillende nummers, samen ${nf.format(P.s.length)} keer gedraaid tussen ${dag(P.t[0])} en ${dag(P.t[P.t.length - 1])}.`;
+    allePlays = D.plays;
+    $("#versie").hidden = false;
+    kiesVersie();
     if (token) { syncStatus("Vinkjes ophalen…"); sync(); } else syncStatus("Je vinkjes worden alleen in deze browser bewaard. Koppel je GitHub-sleutel om ze op al je toestellen te zien.");
     $("#foot").textContent = `Bron: de playlists op VRT MAX en van Willy en Joe. Bijgewerkt op ${new Date(D.generated).toLocaleString("nl-BE", { timeZone: TZ, dateStyle: "long", timeStyle: "short" })}.`;
     if (location.hash !== "#top100" || !openTop100()) render();
@@ -1030,7 +1067,7 @@ function spGewogenWillekeurig(nummers, gewichten, sterkte) {
 }
 function spStandaardNaam() {
   if (state.view === "hit" && H) { const l = H.lijsten[+state.hl]; return `${l.naam} · ${editieLabel(l, state.hle)}`; }
-  const z = state.zender === "" ? "alle zenders" : D.zenders[+state.zender][1];
+  const z = state.zender === "" ? (alt ? "Radio 1, Studio Brussel, Willy en Willy Class X" : "alle zenders") : D.zenders[+state.zender][1];
   const p = state.prog === "" ? "" : ` · ${D.programmas[+state.prog]}`;
   const per = state.nieuw ? "nieuw in de laatste 24 uur, uit dit jaar of onbekend" : state.periode === "custom" ? `${state.van || "…"} tot ${state.tot || "…"}` : ($("#fPeriode").selectedOptions[0]?.textContent || "").toLowerCase();
   const q = (state.genre !== "" ? ` · ${D.genres[+state.genre]}` : "") + (state.jaar !== "" ? ` · ${+state.jaar > 0 ? state.jaar : "jaar onbekend"}` : "") + (state.q.trim() ? ` · "${state.q.trim()}"` : "");
@@ -1360,11 +1397,13 @@ let H = null;
 const hitCache = {};
 let hitVraag = 0, _keys = null, _keer = null, _songMap = null;
 const keyVan = s => (_keys ||= D.songs.map((_, i) => plKey(i)))[s];
-const hitVan = s => (H && H.s[keyVan(s)]) || [];
+const hitVan = s => ((H && H.s[keyVan(s)]) || []).filter(x => lijstOk(H.lijsten[x[0]]));
 const editieLabel = (l, e) => !e ? "" : l.soort === "week" && e.includes("-") ? `week ${+e.split("-")[1]} van ${e.split("-")[0]}` : e;
 // Onze eigen weeklijst (top100.py): verschijnt op vrijdag en telt de zeven dagen ervoor, vrijdag t/m donderdag
 const EIGEN = "gedraaid-top-100";
-const isEigen = l => l.slug === EIGEN;
+const isEigen = l => l.slug.startsWith(EIGEN);
+// lijsten die bij de gekozen versie horen
+const lijstOk = l => isEigen(l) ? l.slug === (alt ? EIGEN + "-alternatief" : EIGEN) : !alt || ALT_HITLIJSTEN.includes(l.zender);
 function editieDagen(e) {
   const [j, w] = e.split("-").map(Number), vier = new Date(Date.UTC(j, 0, 4));
   const vrij = Date.UTC(j, 0, 4 - ((vier.getUTCDay() + 6) % 7) + (w - 1) * 7 + 4);
@@ -1426,7 +1465,7 @@ function hitDetail(s) {
 function vulHitlijsten() {
   if (!H) return;
   const opt = (v, t) => `<option value="${v}">${esc(t)}</option>`;
-  const met = H.lijsten.map((l, i) => [l, i]).filter(([l]) => l.edities);
+  const met = H.lijsten.map((l, i) => [l, i]).filter(([l]) => l.edities && lijstOk(l));
   const week = met.filter(([l]) => l.soort === "week");
   // per zender gegroepeerd, wekelijkse lijsten eerst
   const zenders = [...new Set(met.map(([l]) => l.zender || "Andere"))];
@@ -1435,13 +1474,16 @@ function vulHitlijsten() {
     `<optgroup label="Nu in">${week.map(([l, i]) => opt("l" + i, `${l.naam} (${editieLabel(l, l.laatste)})`)).join("")}</optgroup>` +
     zenders.map(z => `<optgroup label="Ooit in · ${esc(z)}">${perZender(z).map(([l, i]) => opt("o" + i, l.naam)).join("")}</optgroup>`).join("");
   $("#hlLijst").innerHTML = zenders.map(z => `<optgroup label="${esc(z)}">${perZender(z).map(([l, i]) => opt(i, l.naam)).join("")}</optgroup>`).join("");
-  state.hl = String(met[0][1]);
+  if (!met.some(([, i]) => String(i) === state.hl)) { state.hl = String(met[0][1]); state.hle = ""; }
+  $("#hlLijst").value = state.hl;
+  $("#fHit").value = state.hit;
+  if ($("#fHit").selectedIndex < 0) $("#fHit").value = state.hit = "";
   $("#fHitWrap").hidden = false; $("#hitTab").hidden = false;
-  $("#top100Knop").hidden = !H.lijsten.some(l => isEigen(l) && l.edities);
+  $("#top100Knop").hidden = !H.lijsten.some(l => isEigen(l) && lijstOk(l) && l.edities);
 }
 // Rechtstreekse link naar de nieuwste Top 100: index.html#top100
 function openTop100() {
-  const li = H ? H.lijsten.findIndex(l => isEigen(l) && l.edities) : -1;
+  const li = H ? H.lijsten.findIndex(l => isEigen(l) && lijstOk(l) && l.edities) : -1;
   if (li < 0) return false;
   toonHitlijst(li); return true;
 }
@@ -1478,7 +1520,7 @@ function renderHit() {
     });
     if (q) rows = rows.filter(r => fold(r.art + " " + r.tit).includes(q));
     view = { rows, shown: 0, max: 1 };
-    const nG = rows.filter(r => r.s >= 0).length;
+    const nG = rows.filter(r => r.s >= 0 && keerTotaal()[r.s]).length;
     $("#fCount").textContent = isEigen(l) ? `${nf.format(rows.length)} nummers met de hoogste score van ${editieDagen(state.hle)}`
       : `${nf.format(rows.length)} nummers, ${nf.format(nG)} daarvan gedraaid op de radio`;
     $("#status").hidden = rows.length > 0; $("#status").textContent = "Geen nummers in deze lijst die aan je zoekopdracht voldoen.";
@@ -1495,7 +1537,7 @@ function hitRijHtml(r) {
   const sp = r.sp ? `<a class="sp" href="spotify:track:${esc(r.sp)}" title="Open ${esc(r.tit)} in de Spotify-app">♫ Spotify</a>` : spotify(r.art, r.tit);
   return `<li class="row hitrij"${r.s >= 0 ? ` data-song="${r.s}" data-row="${r.s}"` : ""}>
     <span class="rank big">${r.pos}</span>
-    <span class="plays big">${r.sc ? `<b title="Score van die week: elke keer gedraaid telt mee volgens het gewicht van de zender">${fmtScore.format(r.sc[0])}<small>score</small></b>` : g ? `<b>${nf.format(g)}<small>keer</small></b>` : `<b class="leeg" title="Niet gedraaid op de radio sinds Gedraaid bijhoudt">–</b>`}</span>
+    <span class="plays big">${r.sc ? `<b title="Score van die week: elke keer gedraaid telt mee volgens het gewicht van de zender">${fmtScore.format(r.sc[0])}<small>score</small></b>` : g ? `<b>${nf.format(g)}<small>keer</small></b>` : `<b class="leeg" title="Niet gedraaid op ${alt ? "deze zenders" : "de radio"} sinds Gedraaid bijhoudt">–</b>`}</span>
     <span><span class="name">${esc(r.tit)}</span><br><span class="by">${esc(r.art)}</span><span class="pl">${r.s >= 0 ? hartKnop(r.s) : ""}${sp}</span></span>
     <span class="when">${bew}${r.sc ? ` · ${nf.format(r.sc[1])} keer gedraaid` : ""}<br>${r.st ? `hoogste ${r.st[0]} · ` : ""}${n} ${eenheid(l, n)}</span>
   </li>`;

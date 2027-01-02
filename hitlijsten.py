@@ -39,8 +39,9 @@ MAX_PER_RUN = 1500      # eerste keer: het archief over een paar dagen verdelen
 
 # De lijsten die in Gedraaid komen: (slug op hitnoteringen.be, korte naam, soort)
 # soort "week": wekelijkse lijst; "jaar": één editie per jaar (eindejaarslijsten)
-# Onze eigen weeklijst, gemaakt door top100.py (niet van hitnoteringen.be)
-EIGEN = ("gedraaid-top-100", "Gedraaid Top 100", "week", "Gedraaid")
+# Onze eigen weeklijsten, gemaakt door top100.py (niet van hitnoteringen.be): van alle zenders en van de alternatieve
+EIGEN = [("gedraaid-top-100", "Gedraaid Top 100", "week", "Gedraaid"),
+         ("gedraaid-top-100-alternatief", "Gedraaid Top 100 alternatief", "week", "Gedraaid")]
 LIJSTEN = [
     # wekelijks
     ("mnm50", "MNM50", "week", "MNM"),
@@ -282,7 +283,7 @@ def sleutels(artiest: str, titel: str) -> list[str]:
 
 
 def verwerk() -> None:
-    soorten = [EIGEN, *LIJSTEN] if pad(EIGEN[0]).exists() else LIJSTEN
+    soorten = [*(l for l in EIGEN if pad(l[0]).exists()), *LIJSTEN]
     lijsten = [laad(s, n, so) for s, n, so, _ in soorten]
     # Gedraaide nummers: hun sleutel zoals de website die berekent
     gedraaid: dict[str, str] = {}

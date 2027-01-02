@@ -90,7 +90,7 @@ def laad_hitlijsten():
     """Per nummer: Spotify-id en alle noteringen {lijst: [(editie, plaats)]}."""
     ids, plaatsen, namen = {}, defaultdict(dict), {}
     for f in sorted(HITLIJSTEN.glob("*.json")):
-        if f.stem == EIGEN[0]:   # onze eigen top 100 zegt niets over het verleden van een nummer
+        if f.stem in {l[0] for l in EIGEN}:   # onze eigen top 100 zegt niets over het verleden van een nummer
             continue
         d = json.loads(f.read_text(encoding="utf-8"))
         namen[f.stem] = d["naam"]

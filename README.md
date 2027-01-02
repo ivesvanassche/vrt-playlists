@@ -106,6 +106,12 @@ maar het gemiddelde van MNM (`MAATSTAF`), zodat de regel ook over een heel jaar 
 - Afspelen gebeurt in Spotify zelf (Premium), met dezelfde Client ID als de playlistknop. De pagina maakt één keer een
   playlist van 2000 naar 1 en telt daarna vanzelf mee met wat er speelt.
 
+## Alternatieve versie
+
+De schakelaar **Alle zenders / Alternatief** bovenaan (of `index.html#alternatief`) zet heel Gedraaid op Radio 1, Studio Brussel,
+Willy en Willy Class X: aantallen, score, filters, hitlijsten, top 100, Spotify en export. De keuze wordt onthouden.
+De zenders staan in `ALT_ZENDERS` (index.html) en `ALTERNATIEF` (top100.py).
+
 ## Gedraaid Top 100
 
 `top100.py` maakt elke vrijdagmorgen een top 100 van de voorbije week (vrijdag t/m donderdag), op score:
@@ -114,6 +120,7 @@ maar het gemiddelde van MNM (`MAATSTAF`), zodat de regel ook over een heel jaar 
 - bewaard als gewone hitlijst in `data/hitlijsten/gedraaid-top-100.json`, met alle vorige edities en per plaats de score en het aantal keer;
 - een editie wordt op haar vrijdag nog bijgewerkt en ligt daarna vast; ontbrekende edities worden aangevuld (`--opnieuw`: alles herberekenen);
 - op de site: knop **📈 Top 100** of `index.html#top100`, met stijgers/dalers, hoogste plaats en aantal weken;
+- een tweede lijst, `gedraaid-top-100-alternatief.json`, telt enkel de zenders van de alternatieve versie;
 - telt niet mee als hitlijst voor de duels, de Top 2000 of de filters "nu/ooit in een hitlijst".
 
 ## Hitlijsten

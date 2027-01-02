@@ -10,6 +10,8 @@ De lijst komt als gewone hitlijst in data/hitlijsten/gedraaid-top-100.json, met 
 de week van de vrijdag waarop ze verschijnt ("2026-53"). Ze wordt op die vrijdag zelf nog bijgewerkt als er
 nummers bijkomen, daarna ligt ze vast. Ontbrekende edities worden vanzelf aangevuld.
 
+Er is ook een alternatieve lijst met enkel de zenders van ALTERNATIEF (gedraaid-top-100-alternatief.json).
+
 Gebruik:  python top100.py            (ontbrekende edities en die van vandaag)
           python top100.py --opnieuw  (alle edities opnieuw berekenen)
 """
@@ -23,6 +25,8 @@ from top2000 import ZELFDE, laad_hitlijsten, ruime_sleutel, weeg_zenders
 from vrt_playlists import TZ, ZENDERS, laad_plays, sleutel, tel
 
 AANTAL = 100
+# De alternatieve versie van Gedraaid: zelfde zenders als ALT_ZENDERS in index.html
+ALTERNATIEF = {"radio1", "studio-brussel", "willy", "willy-class-x"}
 WEEG_DAGEN = 37     # even lang als de Top 2000 van 2026, waarvoor de grens in weeg_zenders gekozen is
 DAG = datetime.timedelta(days=1)
 
@@ -49,33 +53,30 @@ def groepeer(plays: list[dict]) -> dict:
     return per
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--opnieuw", action="store_true", help="alle edities opnieuw berekenen")
-    args = ap.parse_args()
-    vandaag = datetime.datetime.now(TZ).date()
-    d = laad(*EIGEN[:3])
+def maak(lijst: tuple, zenders: set | None, plays: list[dict], zelfde: dict, ids: dict, vandaag: datetime.date,
+         opnieuw: bool) -> bool:
+    """Maakt de ontbrekende edities van één lijst, en die van vandaag. zenders: enkel deze tellen (None = alle)."""
+    d = laad(*lijst[:3])
     d.setdefault("score", {})      # editie -> per plaats [score, keer gedraaid]
-    if args.opnieuw:
+    if opnieuw:
         d.update(nummers=[], edities={}, score={})
-
-    plays = [p for p in laad_plays() if ZENDERS.get(p["zender"], {}).get("op_site", True)]
     eerste = datetime.date.fromisoformat(min(p["datum"] for p in plays))
     te_doen = [v for v in vrijdagen(eerste, vandaag) if v == vandaag or editie_naam(v) not in d["edities"]]
     if not te_doen:
-        print("Top 100: geen nieuwe editie vandaag.")
-        return
-    zelfde = json.loads(ZELFDE.read_text(encoding="utf-8")) if ZELFDE.exists() else {"artiesten": {}, "nummers": {}}
+        print(f"{lijst[1]}: geen nieuwe editie vandaag.")
+        return False
+    if zenders:
+        plays = [p for p in plays if p["zender"] in zenders]
     for p in plays:
-        p["k"] = ruime_sleutel(p["artiest"], p["titel"], zelfde)
-    ids = laad_hitlijsten()[0]
+        if "k" not in p:
+            p["k"] = ruime_sleutel(p["artiest"], p["titel"], zelfde)
     idx = {ruime_sleutel(n[0], n[1], zelfde): i for i, n in enumerate(d["nummers"])}
 
     for vrijdag in te_doen:
         naam, van, tot = editie_naam(vrijdag), (vrijdag - 7 * DAG).isoformat(), (vrijdag - DAG).isoformat()
         week = groepeer([p for p in plays if van <= p["datum"] <= tot])
         if not week:
-            print(f"Top 100 {naam}: geen nummers, overgeslagen")
+            print(f"{lijst[1]} {naam}: geen nummers, overgeslagen")
             continue
         start = max(eerste, vrijdag - WEEG_DAGEN * DAG)
         einde = start + (WEEG_DAGEN - 1) * DAG
@@ -100,10 +101,24 @@ def main() -> None:
             i = idx[k]
             d["edities"][naam].append([i, vorige.get(i, 0), keren[i] + 1])
             d["score"][naam].append([-p_, -n_])
-        print(f"Top 100 {naam} ({van} t/m {tot}): op 1 {' - '.join(d['nummers'][d['edities'][naam][0][0]][:2])}")
+        print(f"{lijst[1]} {naam} ({van} t/m {tot}): op 1 {' - '.join(d['nummers'][d['edities'][naam][0][0]][:2])}")
     d["score"] = dict(sorted(d["score"].items()))
-    bewaar(EIGEN[0], d)
-    verwerk()
+    bewaar(lijst[0], d)
+    return True
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--opnieuw", action="store_true", help="alle edities opnieuw berekenen")
+    args = ap.parse_args()
+    vandaag = datetime.datetime.now(TZ).date()
+    plays = [p for p in laad_plays() if ZENDERS.get(p["zender"], {}).get("op_site", True)]
+    zelfde = json.loads(ZELFDE.read_text(encoding="utf-8")) if ZELFDE.exists() else {"artiesten": {}, "nummers": {}}
+    ids = laad_hitlijsten()[0]
+    nieuw = [maak(lijst, zenders, plays, zelfde, ids, vandaag, args.opnieuw)
+             for lijst, zenders in zip(EIGEN, (None, ALTERNATIEF))]
+    if any(nieuw):
+        verwerk()
 
 
 if __name__ == "__main__":
