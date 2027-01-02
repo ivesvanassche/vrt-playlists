@@ -97,8 +97,10 @@ De score is het aantal keer gedraaid, maar draait een zender elk nummer gemiddel
 dan telt een keer op die zender 5 gedeeld door dat gemiddelde. Vanaf de editie van 2027 is de grens niet 5,
 maar het gemiddelde van MNM (`MAATSTAF`), zodat de regel ook over een heel jaar klopt. De weging per zender staat in het bestand bij `weging`. Kerstnummers tellen mee (`KERST_MEETELLEN`).
 
+- Naast de lijst van alle zenders is er een alternatieve (`data/top2000-2026-alternatief.json`, zenders in `ALTERNATIEF`). Op de
+  pagina kies je bovenaan, of met `top2000.html#alternatief`; elke lijst onthoudt haar eigen plaats in het aftellen.
 - De lijst is voorlopig tot de laatste playlists van 31 december van elke zender binnen zijn (ten vroegste kort na
-  middernacht). Dan wordt ze definitief en verandert ze niet meer (tenzij met `python top2000.py --opnieuw`).
+  middernacht). Dan wordt ze definitief en verandert ze niet meer (tenzij met `python top2000.py --opnieuw --lijst alle` of `alternatief`).
 - `HEROPEND = True` in `top2000.py` houdt de lijst open, bv. zolang extra zenders nog aangevuld worden. Op `False` zetten
   legt ze bij de volgende run weer vast.
 - `data/top2000-zelfde.json`: nummers en artiesten die de zenders op twee manieren schrijven ("Gorky" en "Gorki").
@@ -109,8 +111,8 @@ maar het gemiddelde van MNM (`MAATSTAF`), zodat de regel ook over een heel jaar 
 ## Alternatieve versie
 
 De schakelaar **Alle zenders / Alternatief** bovenaan (of `index.html#alternatief`) zet heel Gedraaid op Radio 1, Studio Brussel,
-Willy en Willy Class X: aantallen, score, filters, hitlijsten, top 100, Spotify en export. De keuze wordt onthouden.
-De zenders staan in `ALT_ZENDERS` (index.html) en `ALTERNATIEF` (top100.py).
+De Tijdloze, Willy en Willy Class X: aantallen, score, filters, hitlijsten, top 100, Top 2000, Spotify en export. De keuze wordt onthouden.
+De zenders staan in `ALT_ZENDERS` (index.html) en `ALTERNATIEF` (top2000.py).
 
 ## Gedraaid Top 100
 

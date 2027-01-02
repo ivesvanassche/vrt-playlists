@@ -21,12 +21,10 @@ import json
 from collections import Counter, defaultdict
 
 from hitlijsten import EIGEN, bewaar, laad, sleutels, verwerk
-from top2000 import ZELFDE, laad_hitlijsten, ruime_sleutel, weeg_zenders
+from top2000 import ALTERNATIEF, ZELFDE, laad_hitlijsten, ruime_sleutel, weeg_zenders
 from vrt_playlists import TZ, ZENDERS, laad_plays, sleutel, tel
 
 AANTAL = 100
-# De alternatieve versie van Gedraaid: zelfde zenders als ALT_ZENDERS in index.html
-ALTERNATIEF = {"radio1", "studio-brussel", "willy", "willy-class-x"}
 WEEG_DAGEN = 37     # even lang als de Top 2000 van 2026, waarvoor de grens in weeg_zenders gekozen is
 DAG = datetime.timedelta(days=1)
 
@@ -53,7 +51,7 @@ def groepeer(plays: list[dict]) -> dict:
     return per
 
 
-def maak(lijst: tuple, zenders: set | None, plays: list[dict], zelfde: dict, ids: dict, vandaag: datetime.date,
+def maak(lijst: tuple, zenders: tuple | None, plays: list[dict], zelfde: dict, ids: dict, vandaag: datetime.date,
          opnieuw: bool) -> bool:
     """Maakt de ontbrekende edities van één lijst, en die van vandaag. zenders: enkel deze tellen (None = alle)."""
     d = laad(*lijst[:3])

@@ -11,8 +11,10 @@ keer definitief bewaard, zodra de laatste playlists van het jaar binnen zijn: va
 een nummer van na middernacht, of 31 december staat voor elke zender als volledig opgehaald in done.json.
 Daarna wordt ze nooit meer aangepast, zodat het aftellen niet verschuift.
 
-Gebruik:  python top2000.py            (bijwerken, of definitief maken als het zover is)
-          python top2000.py --opnieuw  (ook een definitieve lijst opnieuw berekenen)
+Er zijn twee lijsten: die van alle zenders, en een alternatieve met enkel de zenders van ALTERNATIEF.
+
+Gebruik:  python top2000.py                                 (bijwerken, of definitief maken als het zover is)
+          python top2000.py --opnieuw --lijst alternatief   (een definitieve lijst opnieuw berekenen)
 """
 import argparse
 import datetime
@@ -25,7 +27,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from genres import Genres
-from hitlijsten import EIGEN, sleutels
+from hitlijsten import EIGEN, LIJSTEN as ALLE_HITLIJSTEN, sleutels
 from jaren import Jaren
 from vrt_playlists import (_GAST, DONE, GENRES, JAREN, TZ, ZENDERS, hoofdartiest, laad_plays, sleutel, tel,
                            vergelijkbaar, zonder_live)
@@ -40,7 +42,12 @@ MAX_WEETJES = 6
 HERHALING = 5   # editie 2026: zoveel keer mag een zender zijn nummers gemiddeld draaien voor ze minder gaan tellen
 MAATSTAF = "mnm"   # vanaf editie 2027 is de grens hoe vaak deze zender zijn nummers herhaalt: dat groeit mee met de periode
 
-UIT = Path(f"data/top2000-{JAAR}.json")
+# De alternatieve versie van Gedraaid, ook voor top100.py. Zelfde zenders als ALT_ZENDERS in index.html.
+ALTERNATIEF = ("radio1", "studio-brussel", "tijdloze", "willy", "willy-class-x")
+ALT_HITLIJSTEN = ("Radio 1", "Studio Brussel", "Willy")   # enkel hun hitlijsten komen dan in de weetjes
+# naam -> (bestand, zenders; None = alle)
+LIJSTEN = {"alle": (Path(f"data/top2000-{JAAR}.json"), None),
+           "alternatief": (Path(f"data/top2000-{JAAR}-alternatief.json"), ALTERNATIEF)}
 HITLIJSTEN = Path("data/hitlijsten")
 ZELFDE = Path("data/top2000-zelfde.json")
 CORRECTIES = Path("data/top2000-jaren.json")   # {"artiest\ttitel" (ruime sleutel): jaar}, gaat voor op MusicBrainz
@@ -137,7 +144,8 @@ def weetjes(s: dict, ctx: dict) -> list[str]:
     """Weetjes uit de gegevens zelf. (gewicht, tekst): de opvallendste eerst."""
     w, pl, n = [], s["plays"], s["n"]
     # --- hitlijsten ---
-    ed = s["ed"]
+    ed = {k: v for k, v in s["ed"].items() if k in ctx["hitlijsten"]}
+    alt = ctx["alternatief"]
     jaar_w = []
     for slug in JAARLIJSTEN:
         if slug in ed:
@@ -163,9 +171,9 @@ def weetjes(s: dict, ctx: dict) -> list[str]:
     if piek_n >= 3:
         w.append((5 + piek_n / 2, f"Topdag: {dag_tekst(piek)}, toen klonk het {piek_n} keer."))
     if len(s["z"]) == 1 and n >= 6:
-        w.append((6, f"Alleen op {s['z'].most_common(1)[0][0]} te horen, op geen enkele andere zender."))
+        w.append((6, f"Alleen op {s['z'].most_common(1)[0][0]} te horen, {'niet op de andere zenders van deze lijst' if alt else 'op geen enkele andere zender'}."))
     elif len(s["z"]) == ctx["aantal_zenders"]:
-        w.append((8, f"Een echte allemansvriend: alle {ctx['aantal_zenders']} zenders draaiden het."))
+        w.append((8, f"Een echte allemansvriend: alle {ctx['aantal_zenders']} zenders{' van deze lijst' if alt else ''} draaiden het."))
     prog, pn = Counter(p["programma"] for p in pl).most_common(1)[0]
     if pn >= 3 and pn / n >= .3 and prog not in ctx["zendernamen"]:
         w.append((5.5, f"{pn} van de {n} keer in het programma \"{prog}\"."))
@@ -191,9 +199,9 @@ def weetjes(s: dict, ctx: dict) -> list[str]:
     if len(pl) > 1:
         d, a, b = max(((b["t"] - a["t"], a, b) for a, b in zip(pl, pl[1:])), key=lambda x: x[0])
         if d.days >= 12:
-            w.append((4.5, f"Bleef {d.days} dagen stil, van {a['t'].day}/{a['t'].month} tot {b['t'].day}/{b['t'].month}."))
+            w.append((4.5, f"Bleef {d.days} dagen stil{' op deze zenders' if alt else ''}, van {a['t'].day}/{a['t'].month} tot {b['t'].day}/{b['t'].month}."))
     eerste = pl[0]
-    w.append((2, f"Eerste keer in Gedraaid: {dag_tekst(eerste['t'].date())} om {eerste['t']:%H:%M} op "
+    w.append((2, f"Eerste keer {'op deze zenders' if alt else 'in Gedraaid'}: {dag_tekst(eerste['t'].date())} om {eerste['t']:%H:%M} op "
                  f"{ZENDERS[eerste['zender']]['naam']}."))
     if n >= 20:
         w.append((5, f"Samen goed voor zo'n {duur_tekst(n * s['l'])} zendtijd."))
@@ -241,16 +249,19 @@ def weeg_zenders(per: dict, jaar: int = JAAR) -> dict:
     return {z: round(min(1, grens * nummers[z] / keer[z]), 2) for z in keer}
 
 
-def jaar_binnen(plays: list[dict]) -> bool:
-    """Zijn de laatste playlists tot en met TOT van elke zender op de site binnen?"""
+def jaar_binnen(plays: list[dict], telt: dict) -> bool:
+    """Zijn de laatste playlists tot en met TOT van elke zender die meetelt binnen?"""
     verder = {p["zender"] for p in plays if p["datum"] > TOT.isoformat()}
     done = json.loads(DONE.read_text(encoding="utf-8")) if DONE.exists() else {}
-    return all(z in verder or TOT.isoformat() in done.get(z, []) for z, i in ZENDERS.items() if i["actief"] and i["op_site"])
+    return all(z in verder or TOT.isoformat() in done.get(z, []) for z, i in telt.items() if i["actief"])
 
 
-def maak() -> dict:
-    plays = [p for p in laad_plays() if ZENDERS.get(p["zender"], {}).get("op_site", True)]
-    binnen = jaar_binnen(plays)
+def maak(keuze: tuple | None = None) -> dict:
+    """De Top 2000 van alle zenders op de site, of enkel van de zenders in keuze."""
+    telt = {z: i for z, i in ZENDERS.items() if (z in keuze if keuze else i["op_site"])}
+    alle_plays = [p for p in laad_plays() if ZENDERS.get(p["zender"], {}).get("op_site", True) or p["zender"] in telt]
+    plays = [p for p in alle_plays if p["zender"] in telt]
+    binnen = jaar_binnen(plays, telt)
     plays = [p for p in plays if p["datum"] <= TOT.isoformat()]
     plays.sort(key=lambda p: p["start"])
     for p in plays:
@@ -262,6 +273,12 @@ def maak() -> dict:
         per[k].append(p)
         varianten[k][sleutel(p["artiest"], p["titel"])] += 1
     weging = weeg_zenders(per)
+    if keuze:   # zelfde gewichten als in de gewone lijst: MAATSTAF zit misschien niet bij de gekozen zenders
+        per_alle = defaultdict(list)
+        for p in alle_plays:
+            if p["datum"] <= TOT.isoformat():
+                per_alle[ruime_sleutel(p["artiest"], p["titel"], zelfde)].append(p)
+        weging = weeg_zenders(per_alle)
     info = tel(plays)
     jr, gr = Jaren(JAREN), Genres(GENRES)
     hartjes = json.loads(HARTJES.read_text(encoding="utf-8")).get("pl", {}) if HARTJES.exists() else {}
@@ -288,7 +305,8 @@ def maak() -> dict:
     alle.sort(key=lambda s: (-s["p"], s["j"] or 9999, s["plays"][0]["start"], s["k"]))
     top = alle[:AANTAL]
 
-    ctx = {"namen": namen, "jaren": Counter(s["j"] for s in top),
+    ctx = {"alternatief": bool(keuze), "hitlijsten": {s for s, _, _, z in ALLE_HITLIJSTEN if not keuze or z in ALT_HITLIJSTEN},
+           "namen": namen, "jaren": Counter(s["j"] for s in top),
            "standen": Counter(s["p"] for s in top), "artiesten": defaultdict(list), "titels": defaultdict(list),
            "aantal_zenders": len({p["zender"] for p in plays}), "zendernamen": {z["naam"] for z in ZENDERS.values()},
            "samen_uit": gezamenlijk(per)}
@@ -313,7 +331,7 @@ def maak() -> dict:
 
     van = min(p["t"].date() for p in plays)
     laatste = max(p["t"].date() for p in plays)
-    zenders = [z["naam"] for z in ZENDERS.values() if z["op_site"]]
+    zenders = [z["naam"] for z in telt.values()]
     uit = []
     for s in top:
         dagen, uren = [0] * ((laatste - van).days + 1), [0] * 24
@@ -333,16 +351,16 @@ def maak() -> dict:
     return {"jaar": JAAR, "gemaakt": datetime.datetime.now(TZ).isoformat(timespec="minutes"), "definitief": binnen and not HEROPEND, "heropend": HEROPEND,
             "van": van.isoformat(), "tot": laatste.isoformat(),
             "keer": len(plays), "verschillend": len(per), "zenders": zenders,
-            "weging": {i["naam"]: weging.get(z, 1) for z, i in ZENDERS.items() if i["op_site"]}, "nummers": uit}
+            "weging": {i["naam"]: weging.get(z, 1) for z, i in telt.items()}, "nummers": uit}
 
 
-def al_vastgelegd_op_github() -> bytes | None:
+def al_vastgelegd_op_github(uit: Path) -> bytes | None:
     """Werd de lijst vastgelegd terwijl deze run al bezig was? Dan die versie, zodat de run ze niet overschrijft."""
     if not os.environ.get("GITHUB_ACTIONS"):
         return None
     try:
         subprocess.run(["git", "fetch", "-q", "origin", "main"], check=True)
-        inhoud = subprocess.run(["git", "show", f"FETCH_HEAD:{UIT.as_posix()}"], check=True, capture_output=True).stdout
+        inhoud = subprocess.run(["git", "show", f"FETCH_HEAD:{uit.as_posix()}"], check=True, capture_output=True).stdout
         return inhoud if json.loads(inhoud)["definitief"] else None
     except (subprocess.CalledProcessError, ValueError, KeyError):
         return None
@@ -351,19 +369,24 @@ def al_vastgelegd_op_github() -> bytes | None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--opnieuw", action="store_true", help="ook een definitieve lijst opnieuw berekenen")
+    ap.add_argument("--lijst", choices=LIJSTEN, help="alleen deze lijst")
     args = ap.parse_args()
-    if UIT.exists() and not args.opnieuw and not HEROPEND and json.loads(UIT.read_text(encoding="utf-8"))["definitief"]:
-        print(f"Top {AANTAL} van {JAAR} is definitief en blijft zoals ze is.")
-        return
-    vast = None if args.opnieuw or HEROPEND else al_vastgelegd_op_github()
-    if vast:
-        UIT.write_bytes(vast)
-        print(f"Top {AANTAL} van {JAAR} is intussen definitief en wordt overgenomen.")
-        return
-    d = maak()
-    UIT.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"Top {AANTAL} van {JAAR}: {len(d['nummers'])} nummers, plays van {d['van']} t/m {d['tot']}, "
-          f"{'definitief' if d['definitief'] else 'voorlopig'}.")
+    for lijst, (uit, keuze) in LIJSTEN.items():
+        if args.lijst and lijst != args.lijst:
+            continue
+        naam = f"Top {AANTAL} van {JAAR} ({lijst})"
+        if uit.exists() and not args.opnieuw and not HEROPEND and json.loads(uit.read_text(encoding="utf-8"))["definitief"]:
+            print(f"{naam} is definitief en blijft zoals ze is.")
+            continue
+        vast = None if args.opnieuw or HEROPEND else al_vastgelegd_op_github(uit)
+        if vast:
+            uit.write_bytes(vast)
+            print(f"{naam} is intussen definitief en wordt overgenomen.")
+            continue
+        d = maak(keuze)
+        uit.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        print(f"{naam}: {len(d['nummers'])} nummers, plays van {d['van']} t/m {d['tot']}, "
+              f"{'definitief' if d['definitief'] else 'voorlopig'}.")
 
 
 if __name__ == "__main__":

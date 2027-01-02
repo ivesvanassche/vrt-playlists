@@ -39,6 +39,7 @@ header a { color: var(--muted); font-size: .9rem; }
 .seg button { font-weight: 600; font-size: .92rem; line-height: 1; color: var(--muted); background: none; border: 0; border-radius: 999px; padding: .55rem .95rem; }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 header .seg { margin-left: auto; }
+.versie { margin: .9rem 0 .4rem; }
 .voorlopig { margin: 1rem 0 0; padding: .6rem .9rem; border-radius: 10px; background: var(--onair-soft); font-size: .92rem; }
 
 /* Aftellen */
@@ -138,6 +139,10 @@ dialog p { margin: 0 0 .9rem; }
       <button data-tab="stats" aria-pressed="false">Statistieken</button>
     </div>
   </header>
+  <div class="seg versie" role="group" aria-label="Versie">
+    <button data-versie="" aria-pressed="true">Alle zenders</button>
+    <button data-versie="alt" aria-pressed="false" title="Enkel Radio 1, Studio Brussel, De Tijdloze, Willy en Willy Class X">Alternatief</button>
+  </div>
   <p class="voorlopig" id="voorlopig" hidden></p>
   <p id="laden">Lijst laden…</p>
 
@@ -195,7 +200,12 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
 const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
 const lsJson = (k, d) => { try { return JSON.parse(lsGet(k)) ?? d; } catch { return d; } };
-const JAAR = 2026, STAND = `top2000-${JAAR}-stand`;
+/* Twee lijsten: alle zenders, of de alternatieve versie. De keuze is dezelfde als in Gedraaid (index.html). Elke lijst onthoudt
+   haar eigen plaats en Spotify-playlist. */
+const VERSIE_KEY = "gedraaid-versie";
+if (location.hash === "#alternatief") { lsSet(VERSIE_KEY, "alt"); history.replaceState(null, "", location.pathname + location.search); }
+const ALT = lsGet(VERSIE_KEY) === "alt";
+const JAAR = 2026, LIJST = `top2000-${JAAR}${ALT ? "-alternatief" : ""}`, STAND = `${LIJST}-stand`;
 let D, N, TOTAAL;                                  // D.nummers[0] is nummer 1
 let st = { pos: 0, laagst: 0 };                    // pos: huidig nummer (0 = nog niet begonnen), laagst: hoe ver je al bent
 let tab = "tellen", bereik = "gehoord", toon = 200;
@@ -337,7 +347,7 @@ const SP = { client: "spotify-client-id", auth: "spotify-auth", cache: "spotify-
 const REDIRECT = location.origin + location.pathname.replace(/[^/]*$/, "");
 const SCOPES = "playlist-modify-private playlist-modify-public user-library-read user-read-playback-state user-modify-playback-state";
 let volgt = false, timer = null, stopZoek = false, opTrack = new Map(), opNaam = new Map();
-const plKey = () => `top2000-${JAAR}-playlist`;
+const plKey = () => `${LIJST}-playlist`;
 const spStatus = (t, fout = false) => { $("#spStatus").textContent = t; $("#spStatus").classList.toggle("fout", fout); };
 const wacht = ms => new Promise(r => setTimeout(r, ms));
 function willekeurig(n) {
@@ -438,7 +448,7 @@ async function playlistMaken() {
       if (id) { nrs[nr] = id; volgorde.push(`spotify:track:${id}`); } else niet.push(nr);
     }
     lsSet(cacheKey, JSON.stringify(cache));
-    const pl = await api("POST", "/me/playlists", { name: `Top 2000 van Gedraaid ${JAAR}`, public: false, description: `Van ${TOTAAL} naar 1. Gemaakt met Gedraaid.` });
+    const pl = await api("POST", "/me/playlists", { name: `${ALT ? "Alternatieve " : ""}Top 2000 van Gedraaid ${JAAR}`, public: false, description: `Van ${TOTAAL} naar 1. Gemaakt met Gedraaid.` });
     for (let i = 0; i < volgorde.length; i += 100) {
       $("#plStap").textContent = `Nummers toevoegen: ${Math.min(i + 100, volgorde.length)} van ${volgorde.length}…`;
       await api("POST", `/playlists/${pl.id}/items`, { uris: volgorde.slice(i, i + 100) });
@@ -551,7 +561,12 @@ document.addEventListener("keydown", e => {
 });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && volgt) { clearTimeout(timer); kijk(); } });
 
-fetch(`data/top2000-${JAAR}.json`, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+document.querySelectorAll("[data-versie]").forEach(b => {
+  const alt = b.dataset.versie === "alt";
+  b.setAttribute("aria-pressed", alt === ALT);
+  b.onclick = () => { if (alt !== ALT) { lsSet(VERSIE_KEY, alt ? "alt" : null); location.reload(); } };
+});
+fetch(`data/${LIJST}.json`, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
   D = d; N = d.nummers; TOTAAL = N.length;
   const b = lsJson(STAND, null); if (b && b.pos >= 0 && b.pos <= TOTAAL) st = b;
   $("#jaar").textContent = JAAR; $("#laden").hidden = true;

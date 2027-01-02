@@ -239,7 +239,7 @@ footer #foot { flex-basis: 100%; }
   <p id="sub">Gegevens laden…</p>
   <div class="seg versie" role="group" aria-label="Versie" id="versie" hidden>
     <button data-versie="" aria-pressed="true">Alle zenders</button>
-    <button data-versie="alt" aria-pressed="false" title="Enkel Radio 1, Studio Brussel, Willy en Willy Class X">Alternatief</button>
+    <button data-versie="alt" aria-pressed="false" title="Enkel Radio 1, Studio Brussel, De Tijdloze, Willy en Willy Class X">Alternatief</button>
   </div>
 
   <div class="controls">
@@ -347,8 +347,8 @@ let D = null;              // site.json
 const SORTEER_KEY = "gedraaid-sorteer";
 let sorteer = "n";         // "n" = keer gedraaid, "score" = gewogen per zender
 try { if (localStorage.getItem(SORTEER_KEY) === "score") sorteer = "score"; } catch {}
-/* Alternatieve versie: heel Gedraaid met enkel deze zenders (zelfde als ALTERNATIEF in top100.py) */
-const ALT_ZENDERS = ["radio1", "studio-brussel", "willy", "willy-class-x"], ALT_HITLIJSTEN = ["Radio 1", "Studio Brussel", "Willy"];
+/* Alternatieve versie: heel Gedraaid met enkel deze zenders (zelfde als ALTERNATIEF in top2000.py) */
+const ALT_ZENDERS = ["radio1", "studio-brussel", "tijdloze", "willy", "willy-class-x"], ALT_HITLIJSTEN = ["Radio 1", "Studio Brussel", "Willy"];
 const VERSIE_KEY = "gedraaid-versie";
 let alt = location.hash === "#alternatief", allePlays = null;
 try { if (alt) localStorage.setItem(VERSIE_KEY, "alt"); else alt = localStorage.getItem(VERSIE_KEY) === "alt"; } catch {}
@@ -896,14 +896,14 @@ function kiesVersie() {
   const P = D.plays, progs = new Set(P.p), nummers = new Set(P.s).size;
   if (state.zender !== "" && !mag[+state.zender]) state.zender = "";
   if (state.prog !== "" && !progs.has(+state.prog)) state.prog = "";
-  $("#fZender").innerHTML = `<option value="">${alt ? "Alle vier" : "Alle zenders"}</option>` + D.zenders.map(([, n], i) => mag[i] ? `<option value="${i}">${esc(n)}</option>` : "").join("");
+  $("#fZender").innerHTML = `<option value="">${alt ? "Alle vijf" : "Alle zenders"}</option>` + D.zenders.map(([, n], i) => mag[i] ? `<option value="${i}">${esc(n)}</option>` : "").join("");
   $("#fProg").innerHTML = `<option value="">Alle programma's</option>` +
     D.programmas.map((p, i) => [p, i]).filter(x => progs.has(x[1])).sort((a, b) => a[0].localeCompare(b[0], "nl")).map(([p, i]) => `<option value="${i}">${esc(p)}</option>`).join("");
   $("#fZender").value = state.zender; $("#fProg").value = state.prog;
   vulPeriodes();
   if (!$("#fPeriode").value) $("#fPeriode").value = state.periode = "30";
   vulHitlijsten();
-  $("#sub").textContent = `${nf.format(nummers)} verschillende nummers, samen ${nf.format(P.s.length)} keer gedraaid${alt ? " op Radio 1, Studio Brussel, Willy en Willy Class X" : ""} tussen ${dag(P.t[0])} en ${dag(P.t[P.t.length - 1])}.`;
+  $("#sub").textContent = `${nf.format(nummers)} verschillende nummers, samen ${nf.format(P.s.length)} keer gedraaid${alt ? " op Radio 1, Studio Brussel, De Tijdloze, Willy en Willy Class X" : ""} tussen ${dag(P.t[0])} en ${dag(P.t[P.t.length - 1])}.`;
 }
 document.querySelectorAll("[data-versie]").forEach(b => b.onclick = () => {
   const nieuw = b.dataset.versie === "alt"; if (nieuw === alt) return;
@@ -1067,7 +1067,7 @@ function spGewogenWillekeurig(nummers, gewichten, sterkte) {
 }
 function spStandaardNaam() {
   if (state.view === "hit" && H) { const l = H.lijsten[+state.hl]; return `${l.naam} · ${editieLabel(l, state.hle)}`; }
-  const z = state.zender === "" ? (alt ? "Radio 1, Studio Brussel, Willy en Willy Class X" : "alle zenders") : D.zenders[+state.zender][1];
+  const z = state.zender === "" ? (alt ? "Radio 1, Studio Brussel, De Tijdloze, Willy en Willy Class X" : "alle zenders") : D.zenders[+state.zender][1];
   const p = state.prog === "" ? "" : ` · ${D.programmas[+state.prog]}`;
   const per = state.nieuw ? "nieuw in de laatste 24 uur, uit dit jaar of onbekend" : state.periode === "custom" ? `${state.van || "…"} tot ${state.tot || "…"}` : ($("#fPeriode").selectedOptions[0]?.textContent || "").toLowerCase();
   const q = (state.genre !== "" ? ` · ${D.genres[+state.genre]}` : "") + (state.jaar !== "" ? ` · ${+state.jaar > 0 ? state.jaar : "jaar onbekend"}` : "") + (state.q.trim() ? ` · "${state.q.trim()}"` : "");
